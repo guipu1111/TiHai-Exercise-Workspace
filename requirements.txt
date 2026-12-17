@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-docx
+pymupdf
+httpx
+pywin32; sys_platform == "win32"

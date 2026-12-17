@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>题海 · 吾将上下而求索</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">题</div>
+      <div class="brand-text">
+        <strong>题海</strong>
+        <span>吾将上下而求索</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <div class="nav-group-label">学习</div>
+      <button class="nav-item active" data-view="practice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 5.5V21.5M8 7h8M8 11h6"/></svg>
+        练习
+      </button>
+      <button class="nav-item" data-view="wrong">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        错题本
+        <span class="nav-badge" id="navWrong">0</span>
+      </button>
+      <button class="nav-item" data-view="favorites">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.2 1 5.9-5.2-2.7-5.2 2.7 1-5.9-4.3-4.2 5.9-.9L12 3.5Z"/></svg>
+        收藏
+      </button>
+      <div class="nav-group-label">资料</div>
+      <button class="nav-item" data-view="banks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4z"/><path d="M4 10h16M8 6V4h8v2"/></svg>
+        题库
+      </button>
+      <button class="nav-item" data-view="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+        搜索
+      </button>
+      <button class="nav-item" data-view="stats">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+        统计
+      </button>
+      <button class="nav-item" data-view="data">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 18v3h16v-3"/></svg>
+        数据
+      </button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">练习</h1>
+        <p class="page-sub" id="pageSub">今天打算解决哪个章节？</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-ghost" id="openUpload">＋ 上传题库</button>
+      </div>
+    </header>
+
+    <section class="view active" id="view-practice">
+      <div class="resume-banner hidden" id="resumeBanner">
+        <div class="resume-copy">
+          <strong id="resumeTitle">上次练习还没做完</strong>
+          <span id="resumeDesc"></span>
+        </div>
+        <div class="resume-actions">
+          <button class="btn btn-primary" id="resumeContinue" type="button">继续</button>
+          <button class="btn btn-ghost" id="resumeDiscard" type="button">放弃</button>
+        </div>
+      </div>
+
+      <div class="checkin-strip" id="checkinCard">
+        <div class="checkin-main">
+          <span class="checkin-flame" aria-hidden="true">🔥</span>
+          <span>连续 <strong><span id="checkinStreak">0</span> 天</strong>打卡</span>
+          <span class="checkin-sep"></span>
+          <span id="checkinToday">今日 0 / 20 题</span>
+          <span class="status-pill" id="checkinStatus">还没打卡</span>
+        </div>
+        <div class="checkin-right">
+          <label class="checkin-goal">
+            每日目标
+            <input id="checkinGoalInput" type="number" min="1" max="100" step="1" value="20" aria-label="每日目标题数">
+            题
+          </label>
+          <button class="link-btn" type="button" data-view-jump="stats">查看日历 →</button>
+        </div>
+      </div>
+
+      <div class="hero-grid">
+        <section class="card hero-card" id="heroCard">
+          <p class="kicker">START</p>
+          <h2 id="heroTitle">开始今天的练习</h2>
+          <p class="hero-sub" id="heroSub">从 445 道题中抽 10 题，约 5 分钟</p>
+
+          <div class="mode-block" id="heroModeBlock">
+            <div class="mode-label"><span>练习模式</span></div>
+            <div class="segmented" id="modeGrid" role="tablist">
+              <button class="seg active" data-mode="random" type="button" role="tab" aria-selected="true">随机抽题</button>
+              <button class="seg" data-mode="exam" type="button" role="tab" aria-selected="false">模拟考试<small>自定义时长</small></button>
+              <button class="seg" data-mode="weak" type="button" role="tab" aria-selected="false">薄弱点专练<small>优先错得多的题</small></button>
+            </div>
+          </div>
+
+          <div class="settings-panel" id="settingsPanel">
+            <div class="form-grid">
+              <label class="field field-full">
+                <span>题库</span>
+                <select id="setupBank"></select>
+              </label>
+              <label class="field">
+                <span>章节</span>
+                <select id="setupChapter"><option value="">全部章节</option></select>
+              </label>
+              <label class="field">
+                <span>题量</span>
+                <select id="setupCount">
+                  <option value="5">5 题</option>
+                  <option value="10" selected>10 题</option>
+                  <option value="20">20 题</option>
+                  <option value="30">30 题</option>
+                  <option value="50">50 题</option>
+                </select>
+              </label>
+              <div class="field field-full">
+                <span>题型（可多选）</span>
+                <div class="type-picker" id="typePicker"></div>
+              </div>
+              <label class="field field-full exam-time-field hidden" id="examTimeField">
+                <span>考试时长（分钟）</span>
+                <input id="setupExamMinutes" type="number" min="1" max="300" step="5" value="60">
+              </label>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <button class="hero-cta" id="startQuiz" type="button">开始这套题 <span class="arrow">→</span></button>
+            <span class="hero-time" id="heroTime">不限制时间</span>
+          </div>
+        </section>
+
+        <aside class="card overview-card">
+          <div class="overview-head">
+            <h3>学习概览</h3>
+            <span class="kicker">TODAY</span>
+          </div>
+          <div class="ov-row">
+            <div>
+              <div class="ov-label"><i class="red"></i>待攻克错题</div>
+              <div class="ov-empty">做错的题会自动收进来</div>
+            </div>
+            <div class="ov-right">
+              <div class="ov-num"><span id="ovWrong">0</span><small>道</small></div>
+              <button class="link-btn" type="button" data-view-jump="wrong">去错题本 →</button>
+            </div>
+          </div>
+          <div class="ov-row">
+            <div class="ov-label"><i class="accent"></i>累计作答次数</div>
+            <div class="ov-num"><span id="ovAttempts">0</span><small>次</small></div>
+          </div>
+          <div class="ov-row">
+            <div class="ov-label"><i class="green"></i>累计正确率</div>
+            <div class="ov-num"><span id="ovAccuracy">--</span><small>%</small></div>
+          </div>
+          <div class="ov-row">
+            <div class="ov-label"><i class="amber"></i>连续打卡</div>
+            <div class="ov-num"><span id="ovStreak">0</span><small>天</small></div>
+          </div>
+        </aside>
+      </div>
+
+    </section>
+
+    <section class="view" id="view-wrong">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">WRONG BOOK</p>
+          <h1>错题本</h1>
+          <p class="page-sub">做错的题会自动收进来；连续答对 2 次或手动标记后移出。</p>
+        </div>
+        <div class="section-actions">
+          <select id="wrongBankFilter" title="按科目/题库筛选"></select>
+          <select id="wrongChapterFilter" title="按章节筛选"><option value="">全部章节</option></select>
+          <select id="wrongTypeFilter" title="按题型筛选"><option value="">全部题型</option></select>
+          <label class="check"><input type="checkbox" id="showMastered"> 显示已掌握</label>
+          <button class="btn btn-primary" id="practiceAllWrong">练当前筛选的错题</button>
+        </div>
+      </div>
+      <div id="wrongList" class="wrong-list"></div>
+    </section>
+
+    <section class="view" id="view-banks">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">LIBRARY</p>
+          <h1>题库管理</h1>
+          <p class="page-sub">每个题库独立统计；删除题库会同时删除它的练习记录。</p>
+        </div>
+        <div class="section-actions">
+          <button class="btn btn-primary" id="uploadFromBanks">＋ 上传题库</button>
+        </div>
+      </div>
+      <div class="card upload-card">
+        <div class="card-head">
+          <div>
+            <p class="kicker">IMPORT</p>
+            <h2>导入题库</h2>
+          </div>
+        </div>
+        <div class="dropzone" id="dropzone">
+          <div class="upload-icon">⇪</div>
+          <strong>把题库拖到这里</strong>
+          <span>支持 .docx / .doc / .pdf / .json / .txt / .md<br>可一次选择多个文件</span>
+          <button class="btn btn-ghost" id="chooseFiles" type="button">选择文件</button>
+          <input type="file" id="fileInput" multiple accept=".docx,.doc,.pdf,.json,.txt,.md">
+        </div>
+        <p class="upload-note">自动识别题干、选项、答案和解析；同一题库内自动去重。PDF 仅支持文字版。</p>
+      </div>
+      <div id="bankList" class="bank-list"></div>
+    </section>
+
+    <section class="view" id="view-stats">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">INSIGHTS</p>
+          <h1>学习统计</h1>
+          <p class="page-sub">按题库查看各题型、各章节正确率，找到最需要补的部分。</p>
+        </div>
+        <div class="section-actions">
+          <button class="btn btn-ghost" id="resetRecords">清空练习记录</button>
+        </div>
+      </div>
+      <div class="card checkin-calendar-card">
+        <div class="card-head">
+          <div>
+            <p class="kicker">CHECK-IN</p>
+            <h2>打卡日历</h2>
+          </div>
+          <div class="checkin-badges" id="checkinBadges"></div>
+        </div>
+        <div class="checkin-calendar-caption" id="checkinCalendarCaption"></div>
+        <div class="checkin-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="checkin-calendar" id="checkinCalendar"></div>
+        <div class="checkin-calendar-foot">
+          <span>每日 04:00 切换</span>
+          <button class="link-btn" id="checkinMakeupBtn" type="button">补签昨天</button>
+        </div>
+        <div class="checkin-reminder">
+          <span class="reminder-label">⏰ 每日提醒</span>
+          <input type="time" id="checkinReminderTime" value="20:00" aria-label="每日提醒时间">
+          <button class="btn btn-ghost" id="checkinReminderToggle" type="button">开启提醒</button>
+          <span class="reminder-hint" id="checkinReminderHint">仅在本页打开时提醒</span>
+        </div>
+      </div>
+      <div class="stats-bank-bar">
+        <span class="stats-bank-label">按题库查看</span>
+        <div class="stats-bank-tabs" id="statsBankTabs"></div>
+      </div>
+      <div class="stats-grid stats-grid-small">
+        <div class="stat-card"><div class="stat-top"><span>累计答题</span></div><strong id="statTotalAttempts">0</strong><small>次作答</small></div>
+        <div class="stat-card"><div class="stat-top"><span>答对</span></div><strong id="statTotalCorrect">0</strong><small>道题</small></div>
+        <div class="stat-card"><div class="stat-top"><span>错题总数</span></div><strong id="statWrongTotal">0</strong><small>含已掌握</small></div>
+        <div class="stat-card"><div class="stat-top"><span>已掌握</span></div><strong id="statMastered">0</strong><small>道错题</small></div>
+      </div>
+      <div class="panel-grid stats-panels">
+        <div class="card">
+          <div class="card-head"><div><p class="kicker">BY TYPE</p><h2>题型正确率</h2></div></div>
+          <div id="typeBars" class="bar-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><p class="kicker">BY BANK</p><h2>题库表现</h2></div></div>
+          <div id="bankStats" class="bank-stat-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><p class="kicker">BY CHAPTER</p><h2>章节正确率</h2></div></div>
+        <div id="chapterBars" class="bar-list"></div>
+      </div>
+      <div class="card exam-history-card">
+        <div class="card-head">
+          <div><p class="kicker">EXAMS</p><h2>模拟考试记录</h2></div>
+          <span class="pill" id="examHistoryCount">0 次</span>
+        </div>
+        <div id="examHistoryList" class="exam-history-list"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-favorites">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">FAVORITES</p>
+          <h1>收藏重点题</h1>
+          <p class="page-sub">把容易忘、容易错、需要反复看的题标星，集中复习。</p>
+        </div>
+        <div class="section-actions">
+          <button class="btn btn-primary" id="practiceFavorites" type="button">练收藏题</button>
+        </div>
+      </div>
+      <div id="favoriteList" class="wrong-list"></div>
+      <div class="load-more-wrap" id="favoritesMore"></div>
+    </section>
+
+    <section class="view" id="view-search">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">SEARCH</p>
+          <h1>搜索题目</h1>
+          <p class="page-sub">搜索题干、选项、解析和笔记，找到需要回看的题。</p>
+        </div>
+      </div>
+      <div class="search-bar">
+        <input id="searchInput" type="search" placeholder="输入关键词，例如：资本公积金、异议登记、15 日…">
+        <select id="searchBankFilter" title="按题库筛选"></select>
+        <select id="searchChapterFilter" title="按章节筛选"><option value="">全部章节</option></select>
+        <select id="searchTypeFilter" title="按题型筛选"><option value="">全部题型</option></select>
+        <button class="btn btn-primary" id="searchBtn" type="button">搜索</button>
+      </div>
+      <div class="search-summary" id="searchSummary"></div>
+      <div id="searchResults" class="wrong-list"></div>
+      <div class="load-more-wrap" id="searchMore"></div>
+    </section>
+
+    <section class="view" id="view-data">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">BACKUP</p>
+          <h1>数据备份</h1>
+          <p class="page-sub">导出练习记录、错题、笔记、收藏和 AI 对话；不导出 API Key。导入前会先预览并自动下载当前备份。</p>
+        </div>
+      </div>
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-head"><div><p class="kicker">EXPORT</p><h2>导出学习数据</h2></div></div>
+          <p class="page-sub">下载一个 JSON 备份文件，可用于换电脑、换浏览器或以后迁移到手机。</p>
+          <div style="margin-top:18px">
+            <button class="btn btn-primary" id="exportDataBtn" type="button">导出备份</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><p class="kicker">IMPORT</p><h2>导入学习数据</h2></div></div>
+          <p class="page-sub">导入会覆盖当前题库、练习记录、笔记、收藏和 AI 对话；确认前会先显示对比预览。</p>
+          <div style="margin-top:18px">
+            <input type="file" id="importDataFile" accept=".json" hidden>
+            <button class="btn btn-ghost" id="importDataBtn" type="button">选择备份文件</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="quiz-layer hidden" id="quizLayer">
+  <div class="quiz-shell">
+    <header class="quiz-top">
+      <div class="quiz-top-left">
+        <button class="icon-btn" id="quitQuiz" title="退出" aria-label="退出">←</button>
+        <div class="quiz-brand-mark">题</div>
+        <div class="quiz-brand-copy">
+          <small>EXAM SPRINT</small>
+          <strong>刷题工作台</strong>
+        </div>
+      </div>
+      <div class="quiz-top-progress">
+        <div class="quiz-progress-head">
+          <span id="quizProgressLabel">本组进度</span>
+          <span class="quiz-counter" id="quizCounter">1 / 10</span>
+        </div>
+        <div class="quiz-progress"><div class="quiz-progress-fill" id="quizProgress"></div></div>
+      </div>
+      <div class="quiz-top-right">
+        <button class="btn btn-ghost quiz-card-btn" id="answerCardBtn" type="button">答题卡</button>
+        <span class="exam-timer hidden" id="examTimer">60:00</span>
+        <button class="btn btn-primary exam-submit-btn hidden" id="examSubmitTop" type="button">交卷</button>
+        <span class="quiz-score" id="quizScore">0 分</span>
+        <button class="btn btn-ghost quiz-exit-btn" id="quitQuizText" type="button">退出刷题</button>
+      </div>
+    </header>
+
+    <div class="quiz-workspace" id="quizWorkspace">
+      <div class="quiz-content" id="quizContent">
+        <div class="quiz-meta">
+          <span class="badge" id="qType">单选题</span>
+          <span id="qChapter">第1章</span>
+          <span class="dot-sep">·</span>
+          <span id="qDifficulty">易</span>
+          <div class="quiz-tools">
+            <button class="star-btn" id="favoriteBtn" type="button" title="收藏重点题" aria-label="收藏重点题">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.2 1 5.9-5.2-2.7-5.2 2.7 1-5.9-4.3-4.2 5.9-.9L12 3.5Z"/></svg>
+            </button>
+            <button class="ai-entry-btn" id="aiBtn" type="button" title="AI 老师答疑" aria-label="AI 老师答疑">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z"/></svg>
+              AI 老师
+            </button>
+            <button class="note-btn" id="noteBtn" type="button" title="题目笔记" aria-label="题目笔记">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11a2 2 0 0 1 2 2v14H7z"/><path d="M7 4a2 2 0 0 0-2 2v14h2M10 8h6M10 12h6M10 16h4"/></svg>
+              <span class="note-dot" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <h2 class="q-stem" id="qStem"></h2>
+        <div class="options" id="qOptions"></div>
+        <div class="feedback hidden" id="feedback"></div>
+        <div class="quiz-actions">
+          <button class="btn btn-ghost hidden" id="prevBtn" type="button">← 上一题</button>
+          <button class="btn btn-primary" id="submitBtn" disabled>提交答案</button>
+          <button class="btn btn-primary hidden" id="nextBtn">下一题 →</button>
+          <span class="key-hint">A–E 选择 · Enter 提交/下一题 · ← 上一题</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="result hidden" id="quizResult">
+      <div class="result-ring" id="resultRing"><div><strong id="resultScore">0</strong><span>分</span></div></div>
+      <h2 id="resultTitle">这组题完成了</h2>
+      <p id="resultSub" class="page-sub"></p>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="retryWrong" disabled>只练错题</button>
+        <button class="btn btn-ghost" id="newQuiz">再来一组</button>
+        <button class="btn btn-ghost" id="backHome">返回首页</button>
+      </div>
+      <div id="resultWrongList" class="result-wrong-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="note-backdrop hidden" id="noteBackdrop"></div>
+
+<aside class="note-sidebar assistant-panel hidden" id="noteLayer">
+  <div class="assistant-tabs">
+    <button class="assistant-tab active" id="assistantTabNotes" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11a2 2 0 0 1 2 2v14H7z"/><path d="M7 4a2 2 0 0 0-2 2v14h2M10 8h6M10 12h6M10 16h4"/></svg>
+      笔记
+    </button>
+    <button class="assistant-tab" id="assistantTabAI" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z"/></svg>
+      AI 老师 <span class="tag">DeepSeek</span>
+    </button>
+    <button class="assistant-tab" id="assistantTabCard" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+      答题卡
+    </button>
+    <button class="icon-btn assistant-close" id="closeNote" type="button" title="关闭" aria-label="关闭">×</button>
+  </div>
+  <div class="assistant-body">
+    <section class="assistant-section" id="notesPanel">
+      <p class="note-help">笔记和题目左右对照，打开笔记不会挡住题干。</p>
+      <textarea id="noteText" rows="8" placeholder="这道题还没有笔记，写下你的易错点、记忆点或解题思路…"></textarea>
+      <div class="note-actions">
+        <button class="btn btn-ghost" id="clearNote" type="button">清空</button>
+        <span class="note-status" id="noteStatus"></span>
+        <button class="btn btn-primary" id="saveNote" type="button">保存笔记</button>
+      </div>
+    </section>
+
+    <section class="assistant-section hidden" id="aiPanel">
+      <div class="ai-head">
+        <div class="ai-profile">
+          <div class="ai-avatar">AI</div>
+          <div>
+            <strong>AI 老师</strong>
+            <small><span class="online-dot"></span>DeepSeek · deepseek-chat</small>
+          </div>
+        </div>
+        <button class="gear" id="aiSettingsBtn" type="button" title="AI 设置" aria-label="AI 设置">⚙</button>
+      </div>
+
+      <div class="ai-setup hidden" id="aiSetup">
+        <h3>连接 DeepSeek</h3>
+        <p>填入你的 DeepSeek API Key，AI 老师会在你提问时读取当前题目。</p>
+        <label class="ai-key-field">
+          <span>DeepSeek API Key</span>
+          <input id="aiKeyInput" type="password" autocomplete="off" placeholder="sk-...">
+        </label>
+        <div class="ai-setup-actions">
+          <button class="btn btn-primary" id="aiKeySave" type="button">保存并测试</button>
+          <button class="btn btn-ghost" id="aiKeyClear" type="button">清除 Key</button>
+          <button class="btn btn-ghost hidden" id="aiSettingsBack" type="button">返回对话</button>
+        </div>
+        <div class="ai-key-status" id="aiKeyStatus"></div>
+        <p class="ai-privacy">Key 只保存在本机浏览器，不写入代码或数据库；提问时题目和对话会发送给 DeepSeek。</p>
+        <a class="ai-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">获取 DeepSeek API Key</a>
+      </div>
+
+      <div class="ai-lock hidden" id="aiLock">
+        <div class="ai-lock-icon">✎</div>
+        <strong>先提交答案，再来问老师</strong>
+        <span>答题后，AI 老师会结合标准答案、解析和你的选择回答你的疑问。</span>
+      </div>
+
+      <div class="ai-chat-wrap hidden" id="aiChatWrap">
+        <div class="ai-context">
+          <span class="online-dot"></span>
+          <span id="aiContextText">已读取本题、答案和解析</span>
+          <span class="context-tag" id="aiContextTag">答题后</span>
+        </div>
+        <div class="chat" id="aiChat"></div>
+        <div class="ai-error hidden" id="aiError"></div>
+        <div class="quick-prompts" id="aiQuickPrompts">
+          <button class="quick" type="button" data-ai-prompt="请解释题干中的关键词。">解释题干关键词</button>
+          <button class="quick" type="button" data-ai-prompt="为什么要这样规定？">为什么要这样规定？</button>
+          <button class="quick" type="button" data-ai-prompt="能举一个具体的例子吗？">能举个例子吗？</button>
+          <button class="quick" type="button" data-ai-prompt="这道题最容易错在哪里？">易错点是什么？</button>
+        </div>
+        <div class="ai-input">
+          <textarea id="aiInput" rows="1" placeholder="问老师一个具体问题，比如：资本公积金是什么？"></textarea>
+          <button class="send-btn" id="aiSend" type="button" title="发送" aria-label="发送">↑</button>
+        </div>
+        <div class="ai-footnote">AI 回答仅供参考，请以标准答案和法条为准</div>
+      </div>
+    </section>
+
+    <section class="assistant-section hidden" id="answerCardPanel">
+      <div class="answer-card-head">
+        <div>
+          <p class="kicker">ANSWER SHEET</p>
+          <h2 id="answerCardTitle">答题卡</h2>
+        </div>
+        <span class="pill" id="answerCardProgress">0 / 0</span>
+      </div>
+      <div class="answer-legend">
+        <span><i class="legend-dot unanswered"></i>未答</span>
+        <span><i class="legend-dot answered"></i>已答</span>
+        <span><i class="legend-dot correct"></i>正确</span>
+        <span><i class="legend-dot wrong"></i>错误</span>
+        <span><i class="legend-dot current"></i>当前</span>
+      </div>
+      <div class="answer-card-summary hidden" id="answerCardSummary"></div>
+      <div class="answer-grid" id="answerCardGrid"></div>
+      <div class="answer-card-actions">
+        <button class="btn btn-primary hidden" id="answerCardSubmit" type="button">交卷</button>
+        <button class="btn btn-ghost hidden" id="answerCardResult" type="button">查看本次成绩</button>
+        <button class="btn btn-ghost hidden" id="answerCardBack" type="button">返回当前题</button>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<div class="upload-overlay hidden" id="uploadOverlay">
+  <div class="upload-box">
+    <div class="spinner"></div>
+    <strong>正在解析题库…</strong>
+    <span id="uploadProgressText">请稍等，正在识别题干、选项、答案和解析。</span>
+  </div>
+</div>
+
+<div class="note-layer hidden" id="importPreviewLayer">
+  <div class="note-card import-preview-card">
+    <div class="note-head">
+      <div>
+        <p class="kicker">IMPORT</p>
+        <h2>导入备份预览</h2>
+      </div>
+      <button class="icon-btn" id="importPreviewClose" type="button" title="关闭" aria-label="关闭">×</button>
+    </div>
+    <p class="page-sub">导入会覆盖当前全部数据。确认后会先自动下载一份当前数据备份，再执行导入。</p>
+    <div id="importPreviewBody" class="import-preview-body"></div>
+    <div class="note-actions">
+      <button class="btn btn-ghost" id="importPreviewCancel" type="button">取消</button>
+      <button class="btn btn-primary" id="importPreviewConfirm" type="button">下载当前备份并导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="note-layer hidden" id="uploadReportLayer">
+  <div class="note-card upload-report-card">
+    <div class="note-head">
+      <div>
+        <p class="kicker">IMPORT REPORT</p>
+        <h2>题库导入结果</h2>
+      </div>
+      <button class="icon-btn" id="uploadReportClose" type="button" title="关闭" aria-label="关闭">×</button>
+    </div>
+    <div id="uploadReportBody" class="upload-report-body"></div>
+    <div class="note-actions">
+      <button class="btn btn-primary" id="uploadReportDone" type="button">知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="note-layer hidden" id="examResultLayer">
+  <div class="exam-result-card">
+    <div class="exam-result-head">
+      <div>
+        <p class="kicker">EXAM RESULT</p>
+        <h2 id="examResultTitle">模拟考试成绩</h2>
+        <p class="page-sub" id="examResultMeta"></p>
+      </div>
+      <button class="icon-btn" id="examResultClose" type="button" title="关闭" aria-label="关闭">×</button>
+    </div>
+    <div id="examResultBody" class="exam-result-body"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
