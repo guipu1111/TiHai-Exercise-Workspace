@@ -4,6 +4,48 @@
 
 > **仓库说明**：GitHub 仓库只包含程序代码、样式和说明，不包含题库、学习数据（`data/`）、截图、离线包（`dist/`）和示例题库（`sample_banks/`）。首次启动会创建空数据库，请上传自己的题库，或通过“数据”页导入自己的备份。
 
+## 快速开始（网页版）
+
+这个仓库是**完整的网页版**，不是给同学用的单文件离线版。把仓库地址交给 DSH 或自己按下面步骤启动即可：
+
+```bash
+git clone https://github.com/guipu1111/tihai-quiz.git
+cd tihai-quiz
+python -m venv .venv
+```
+
+- Windows：
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8766
+```
+
+- macOS / Linux：
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8766
+```
+
+然后打开 `http://127.0.0.1:8766`。需要 Python 3.10 或更高版本。
+
+首次启动是空题库：在“题库”页上传自己的 `.docx` / `.pdf` / `.json`，或在“数据”页导入自己的备份。AI 老师需要每个人填自己的 DeepSeek API Key；仓库不包含 Key。每个人使用自己的本地数据库，互不影响。
+
+可以直接把下面这段发给 DSH：
+
+```text
+请克隆并启动这个网页版项目：
+https://github.com/guipu1111/tihai-quiz
+
+要求：
+1. 创建 Python 3.10+ 虚拟环境并安装 requirements.txt；
+2. 运行 python -m uvicorn app:app --host 127.0.0.1 --port 8766；
+3. 确认 http://127.0.0.1:8766 可以访问；
+4. 不要尝试把 data/、sample_banks/ 上传到 GitHub。
+启动后把访问地址告诉我。
+```
+
 ## 功能
 
 - **上传题库**：支持 `.docx`、`.doc`、`.pdf`、`.json`、`.txt`、`.md`，可一次上传多个文件。
@@ -70,18 +112,6 @@
 - 完成目标自动打卡；显示当前连续天数、最长连续、35 天日历和 7/30/100 天里程碑。
 - 学习日按凌晨 04:00 切换；晚上学到凌晨不会把记录切到第二天。
 - 打卡记录保存在本机，不依赖账号；数据备份会一起导出。
-
-## 给同学用（推荐：单文件离线版）
-
-如果只是把这 292 题（第 1—8 章）发给同学刷，不需要部署 Python：
-
-- 仓库不包含 `dist/` 离线包；需要用 `standalone/build_standalone.py` 和自己的题库 JSON 重新生成。
-- 文件：`dist/注册会计师经济法_刷题工具.html`
-- 压缩包：`dist/注册会计师经济法_刷题工具.zip`
-- 同学保存到电脑后，双击用 Edge / Chrome 打开即可。
-- 不需要联网、不需要安装 Python；错题和正确率存在各自浏览器里。
-- 章节、题型、题量、模式可自选；题型支持多选（如判断+单选+多选+填空）。
-- 不要用微信内置浏览器直接预览，建议先保存到电脑再用浏览器打开。
 
 ## 局域网共享（可选）
 

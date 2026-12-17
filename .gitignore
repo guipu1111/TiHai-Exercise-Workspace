@@ -16,8 +16,9 @@ data/
 # 用户上传/示例题库（可能含版权内容，不随代码仓库发布）
 sample_banks/
 
-# 生成物
+# 单文件离线版生成物与脚本（本仓库只面向网页版）
 dist/
+standalone/
 standalone/output/
 
 # 本地浏览器配置与测试脚本
