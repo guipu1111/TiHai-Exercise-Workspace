@@ -20,10 +20,10 @@ from starlette.concurrency import run_in_threadpool
 from parser import parse_upload
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / 'data'
-DATA_DIR.mkdir(exist_ok=True)
+DATA_DIR = Path(os.getenv('TIHAI_DATA_DIR', str(BASE_DIR / 'data')))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = Path(os.getenv('QUIZ_DB_PATH', str(DATA_DIR / 'quiz.db')))
-STATIC_DIR = BASE_DIR / 'static'
+STATIC_DIR = Path(os.getenv('TIHAI_STATIC_DIR', str(BASE_DIR / 'static')))
 
 app = FastAPI(title='题海 · 吾将上下而求索', version='1.5.0')
 
@@ -290,10 +290,36 @@ def init_db() -> None:
             final_correct INTEGER NOT NULL DEFAULT 0,
             details_json TEXT NOT NULL DEFAULT '[]'
         );
+        -- Sync-ready scaffolding for the future phone <-> PC sync phase.
+        -- Phase 1 stays local-only; these tables reserve stable device identity
+        -- and local<->remote id mappings so a later sync layer does not need
+        -- to rewrite the existing data tables.
+        CREATE TABLE IF NOT EXISTS sync_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS sync_links (
+            entity TEXT NOT NULL,
+            local_id TEXT NOT NULL,
+            remote_id TEXT,
+            remote_version TEXT,
+            updated_at TEXT NOT NULL,
+            deleted INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(entity, local_id)
+        );
         CREATE INDEX IF NOT EXISTS idx_questions_bank ON questions(bank_id);
         CREATE INDEX IF NOT EXISTS idx_attempts_question ON attempts(question_id);
         CREATE INDEX IF NOT EXISTS idx_wrong_mastered ON wrong(mastered);
+        CREATE INDEX IF NOT EXISTS idx_sync_links_remote ON sync_links(entity, remote_id);
         ''')
+        meta = {r['key']: r['value'] for r in conn.execute('SELECT key, value FROM sync_meta').fetchall()}
+        if not meta.get('device_id'):
+            conn.execute(
+                'INSERT INTO sync_meta(key, value) VALUES(?, ?)',
+                ('device_id', str(uuid.uuid4())),
+            )
+        conn.execute("INSERT OR IGNORE INTO sync_meta(key, value) VALUES('schema_version', '1')")
+        conn.execute("INSERT OR IGNORE INTO sync_meta(key, value) VALUES('sync_mode', 'local')")
 
 
 init_db()
@@ -472,6 +498,27 @@ def insert_bank(conn: sqlite3.Connection, name: str, filename: str,
 @app.get('/api/health')
 def health():
     return {'ok': True, 'time': now()}
+
+
+@app.get('/api/sync/status')
+def sync_status():
+    """Read-only sync-readiness report for the future phone <-> PC phase."""
+    with db() as conn:
+        meta = {r['key']: r['value'] for r in conn.execute('SELECT key, value FROM sync_meta').fetchall()}
+        counts = {}
+        for table in ('banks', 'questions', 'attempts', 'wrong', 'notes', 'favorites', 'checkins', 'exam_history', 'sessions'):
+            counts[table] = conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]
+        links = conn.execute('SELECT COUNT(*) FROM sync_links').fetchone()[0]
+    return {
+        'mode': meta.get('sync_mode', 'local'),
+        'protocol_version': 1,
+        'device_id': meta.get('device_id', ''),
+        'schema_version': meta.get('schema_version', '1'),
+        'last_sync_at': meta.get('last_sync_at', ''),
+        'counts': counts,
+        'sync_links': links,
+        'note': 'Phase 1 is local-only. Sync tables reserve device identity and id mappings for Phase 2.',
+    }
 
 
 @app.get('/api/banks')
@@ -856,6 +903,10 @@ def import_data(req: ImportRequest):
         conn.execute('DELETE FROM exam_history')
         conn.execute('DELETE FROM questions')
         conn.execute('DELETE FROM banks')
+        # Importing a backup replaces local data: stale sync mappings must go,
+        # while the device identity in sync_meta is preserved.
+        conn.execute('DELETE FROM sync_links')
+        conn.execute("DELETE FROM sync_meta WHERE key = 'last_sync_at'")
         for b in banks:
             conn.execute(
                 '''INSERT INTO banks(id, name, filename, created_at, question_count)

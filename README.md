@@ -2,9 +2,9 @@
 
 > 题海 · 吾将上下而求索
 
-一个本地运行的题库练习界面：上传题库，自动解析题目，按章节/题型/错题组卷，自动收集错题，支持错题重练和解析。
+一个本地运行的题库练习工作台：上传题库、自动解析、按章节/题型/错题组卷、模拟考试、错题本、统计打卡和 AI 答疑。提供网页版与 Android 独立版。
 
-> **仓库说明**：GitHub 仓库只包含程序代码、样式、宣传视频和说明，不包含题库、学习数据（`data/`）、离线包（`dist/`）和示例题库（`sample_banks/`）。宣传视频中的界面与数据仅用于功能展示。首次启动会创建空数据库，请上传自己的题库，或通过“数据”页导入自己的备份。
+> **仓库说明**：GitHub 仓库包含网页版代码、Android 独立版源码、构建说明、宣传视频和可直接安装的 APK；不包含题库、学习数据（`data/`）、离线包（`dist/`）和示例题库（`sample_banks/`）。宣传视频、验证文档与 APK 中的界面/数据仅用于功能展示。首次启动会创建空数据库，请上传自己的题库，或通过“数据”页导入自己的备份。
 
 ## 快速开始（网页版）
 
@@ -63,6 +63,25 @@ https://github.com/guipu1111/TiHai-Exercise-Workspace
 [▶ 观看 30 秒宣传视频（MP4，约 12 MB）](docs/media/tihai-promo.mp4)
 
 视频包含：练习工作台、模拟考试、AI 老师、学习统计与打卡、数据备份、AI Agent 部署。
+
+## Android 独立版
+
+[⬇ 下载 Android APK（v1.0.0，约 54 MB）](docs/android/TiHai-Android-v1.0.0.apk)
+
+- 包名：`com.guipu1111.tihai`；最低 Android 7.0（API 24）
+- 手机本地独立运行：内嵌 Python / FastAPI / SQLite；不需要电脑或服务器
+- 包含网页版的全部功能，并新增**可配置本地提醒**
+- 提醒由用户决定：类型、文字、时间、重复星期或仅一次、单条开关、编辑、删除、测试
+- 支持导入网页版导出的 JSON 备份，导出保存到手机 `Download/TiHai/`
+- 沿用网页版视觉风格，增加底部导航、答题卡入口、“我的”和提醒中心
+- 首次打开需允许通知权限；Android 13+ 建议同时允许“闹钟和提醒”以精确触发
+
+源码与构建说明：[android/README.md](android/README.md)  
+验证记录：[docs/android/VALIDATION.md](docs/android/VALIDATION.md)  
+APK 校验值：[docs/android/SHA256SUMS.txt](docs/android/SHA256SUMS.txt)  
+未来手机↔电脑同步的数据结构预留：[SYNC.md](SYNC.md)
+
+> Android 版基于现有网页版“整套搬进手机”（Chaquopy + WebView + 本地 FastAPI）。旧版 `.doc` 在手机上需先转成 `.docx`；扫描版 PDF 不做 OCR；手机与电脑目前各存一份数据，同步将在第二阶段实现。
 
 ## 功能
 

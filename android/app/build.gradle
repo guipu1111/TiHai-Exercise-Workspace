@@ -1,0 +1,74 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    namespace 'com.guipu1111.tihai'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.guipu1111.tihai'
+        minSdk 24
+        targetSdk 34
+        versionCode 2
+        versionName '1.0.0'
+
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        // Optional: set TIHAI_BUILD_PYTHON to an explicit Python 3.12 executable.
+        // Otherwise Chaquopy auto-detects a matching Python on the build machine.
+        if (System.getenv('TIHAI_BUILD_PYTHON')) {
+            buildPython System.getenv('TIHAI_BUILD_PYTHON')
+        }
+        pip {
+            install "fastapi==0.115.12"
+            install "pydantic==1.10.24"
+            install "uvicorn==0.34.3"
+            install "python-multipart==0.0.20"
+            install "httpx==0.28.1"
+            install "pypdf==5.6.0"
+            install "pdfminer.six==20260107"
+            install "python-docx==1.1.2"
+        }
+    }
+}
