@@ -2,7 +2,7 @@
 
 Android 独立版把现有网页版“整套搬进手机”：
 
-- **UI**：沿用网页版 `static/`，追加移动端底部导航、“我的”、提醒中心、移动答题卡等适配。
+- **UI**：以网页版 `static/` 为起点，v1.1.0 重构为移动优先的纸色/墨蓝界面：4 个底栏入口（刷题 / 错题 / 进度 / 我的）、首屏今日练习、底部固定答题栏和底部 sheet 交互。
 - **后端**：现有 FastAPI + SQLite + 题库解析，通过 **Chaquopy** 内嵌 Python 3.12 在手机内运行。
 - **本地服务**：App 启动时在 `127.0.0.1:8766` 启动 uvicorn，WebView 加载本地页面；不需要电脑/服务器。
 - **提醒**：原生 `AlarmManager` + `BroadcastReceiver` + 通知渠道；可配置类型、文字、时间、重复/仅一次、开关、编辑、删除、测试。
@@ -12,7 +12,7 @@ Android 独立版把现有网页版“整套搬进手机”：
 
 | 项 | 值 |
 |---|---|
-| 版本 | 1.0.0（versionCode 2） |
+| 版本 | 1.1.0（versionCode 3） |
 | 包名 | `com.guipu1111.tihai` |
 | 最低 Android | 7.0（API 24） |
 | targetSdk | 34 |
@@ -76,7 +76,7 @@ app/build/outputs/apk/release/app-release.apk
 
 - Android 15 模拟器或真机。
 - 安装 debug/release APK 后启动；App 会先启动内嵌 Python，再加载本地 UI。
-- 首次打开请求通知权限（Android 13+）。
+- 首次打开不请求通知权限；进入「学习提醒」后，用户点「开启通知权限」时才请求（Android 13+）。
 - 调试 WebView 可在 `chrome://inspect` 中查看（debug 构建已开启 WebView debugging）。
 - 日志标签：`TiHaiSpike`、`TiHaiReminders`、`python.stdout`、`python.stderr`。
 
@@ -88,14 +88,14 @@ app/build/outputs/apk/release/app-release.apk
 | `server.py` | 把现有 `app.py` 启动到 `127.0.0.1:8766`，设置 Android 数据/静态目录，提供 `/health`、`/spike` |
 | `app.py` | 现有 FastAPI 后端（路径改为可配置，追加 `/api/sync/status` 与同步预留表） |
 | `parser.py` | Android 解析：PyMuPDF → pdfminer.six → pypdf；`.doc` 不支持（需转 `.docx`） |
-| `static/` | 网页版 UI + 移动端底部导航 / 我的 / 提醒中心 / 答题卡入口 |
+| `static/` | v1.1.0 移动端界面；`v2.css` / `v2.js` 覆盖层负责 4-tab、底部 sheet、安全区与触控/字号体系 |
 | `ReminderScheduler.java` | 读写提醒、AlarmManager 调度、下一次触发计算、一次性提醒关闭 |
 | `ReminderReceiver.java` | 到点通知、通知点击打开提醒页、重新调度 |
 | `ReminderBootReceiver.java` | 重启/更新后恢复提醒 |
 
 ## 与网页版的差异
 
-- UI 增加底部导航与移动适配；网页版桌面布局不变。
+- UI 在 v1.1.0 重做为移动端界面（4-tab、底部 sheet、纸色/墨蓝主题）；网页版桌面布局不变。
 - 移动端没有键盘快捷键提示；其余练习、考试、错题、收藏、搜索、笔记、统计、打卡、AI、数据导入导出一致。
 - `.doc` 旧格式在 Android 无法调用 Word COM，会提示转换为 `.docx`；`.docx`、`.pdf`、`.json`、`.txt`、`.md` 可用。
 - 提醒为 Android 系统通知；网页版原有“浏览器提醒”仍在（仅在页面打开时生效）。
@@ -112,4 +112,4 @@ app/build/outputs/apk/release/app-release.apk
 
 ## 验证记录
 
-详见 `VALIDATION.md`；同步设计见仓库根目录 `SYNC.md`。
+详见 `VALIDATION.md`（v1.0.0 技术验证）与 [`docs/android/v1.1.0/README.md`](../docs/android/v1.1.0/README.md)（v1.1.0 改版说明、前后指标、截图与验收）；同步设计见仓库根目录 `SYNC.md`。

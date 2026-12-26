@@ -2,12 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>题海 · 吾将上下而求索</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/v2.css">
 </head>
-<body>
+<body data-view="practice" class="v2-tabbar-on">
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
@@ -58,13 +59,18 @@
   </aside>
 
   <main class="main">
-    <header class="topbar">
-      <div>
-        <h1 id="pageTitle">练习</h1>
-        <p class="page-sub" id="pageSub">今天打算解决哪个章节？</p>
-      </div>
+    <header class="topbar v2-topbar">
+      <button class="icon-btn v2-back hidden" id="v2Back" type="button" aria-label="返回上一页">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <div class="v2-brand" aria-label="题海"><span class="v2-seal" aria-hidden="true">题</span><span>题海</span></div>
+      <h1 id="pageTitle">练习</h1>
+      <p class="page-sub" id="pageSub" hidden>今天打算解决哪个章节？</p>
       <div class="top-actions">
-        <button class="btn btn-ghost" id="openUpload">＋ 上传题库</button>
+        <button class="icon-btn v2-top-search" id="v2TopSearch" type="button" data-view-jump="search" aria-label="搜索题目">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m15.8 15.8 5.2 5.2"/></svg>
+        </button>
+        <button id="openUpload" hidden type="button">上传题库</button>
       </div>
     </header>
 
@@ -80,26 +86,35 @@
         </div>
       </div>
 
+      <div class="v2-home-head">
+        <p class="v2-date" id="v2Date"></p>
+        <h1 class="v2-greeting">今天，做 <span id="v2TodayCount">10</span> 道题。</h1>
+      </div>
+
       <div class="checkin-strip" id="checkinCard">
-        <div class="checkin-main">
+        <div class="v2-checkin-row">
           <span class="checkin-flame" aria-hidden="true">🔥</span>
           <span>连续 <strong><span id="checkinStreak">0</span> 天</strong>打卡</span>
           <span class="checkin-sep"></span>
           <span id="checkinToday">今日 0 / 20 题</span>
           <span class="status-pill" id="checkinStatus">还没打卡</span>
         </div>
-        <div class="checkin-right">
-          <label class="checkin-goal">
-            每日目标
-            <input id="checkinGoalInput" type="number" min="1" max="100" step="1" value="20" aria-label="每日目标题数">
-            题
-          </label>
-          <button class="link-btn" type="button" data-view-jump="stats">查看日历 →</button>
+        <div class="v2-checkin-track"><div id="checkinBar"></div></div>
+        <div class="v2-checkin-foot">
+          <label class="v2-goal">每日目标 <input id="checkinGoalInput" type="number" min="1" max="100" step="1" value="20" aria-label="每日目标题数" inputmode="numeric"> 题</label>
+          <button class="link-btn" type="button" data-view-jump="stats">查看进度 →</button>
         </div>
       </div>
 
       <div class="hero-grid">
         <section class="card hero-card" id="heroCard">
+          <div class="v2-hero-top">
+            <span class="v2-overline">今日练习</span>
+            <button class="v2-change-btn" id="v2OpenSetup" type="button">换一套 <span aria-hidden="true">›</span></button>
+          </div>
+          <div class="v2-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 5.5V21.5M8 7h8M8 11h6"/></svg>
+          </div>
           <p class="kicker">START</p>
           <h2 id="heroTitle">开始今天的练习</h2>
           <p class="hero-sub" id="heroSub">从 445 道题中抽 10 题，约 5 分钟</p>
@@ -113,7 +128,13 @@
             </div>
           </div>
 
-          <div class="settings-panel" id="settingsPanel">
+          <div class="settings-panel" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="v2SetupTitle">
+            <div class="v2-sheet-head">
+              <div><p class="v2-sheet-kicker">练习设置</p><h3 id="v2SetupTitle">换一套</h3></div>
+              <button class="icon-btn" id="v2CloseSetup" type="button" aria-label="关闭设置">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
             <div class="form-grid">
               <label class="field field-full">
                 <span>题库</span>
@@ -141,6 +162,9 @@
                 <span>考试时长（分钟）</span>
                 <input id="setupExamMinutes" type="number" min="1" max="300" step="5" value="60">
               </label>
+            </div>
+            <div class="v2-sheet-actions">
+              <button class="btn btn-primary" id="v2SheetStart" type="button">开始这组题 <span aria-hidden="true">→</span></button>
             </div>
           </div>
 
@@ -180,89 +204,56 @@
         </aside>
       </div>
 
+      <section class="v2-review" id="v2HomeReview" aria-labelledby="v2ReviewTitle">
+        <div class="block-head"><h2 id="v2ReviewTitle">接着复习</h2></div>
+        <div class="v2-review-list">
+          <button class="v2-review-row" type="button" data-view-jump="wrong">
+            <span class="v2-review-ic wrong" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/><path d="M9 8h6M9 12h4"/></svg></span>
+            <span class="v2-review-copy"><strong>错题本</strong><small>把做错的题再看一遍</small></span>
+            <span class="v2-review-go">去复习 →</span>
+          </button>
+          <button class="v2-review-row" type="button" data-view-jump="favorites">
+            <span class="v2-review-ic star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.2 1 5.9-5.2-2.7-5.2 2.7 1-5.9-4.3-4.2 5.9-.9L12 3.5Z"/></svg></span>
+            <span class="v2-review-copy"><strong>收藏</strong><small>把重点题集中回看</small></span>
+            <span class="v2-review-go">去查看 →</span>
+          </button>
+        </div>
+      </section>
+      <p class="v2-home-foot">学习记录只保存在这台手机</p>
     </section>
-
     <section class="view" id="view-wrong">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">WRONG BOOK</p>
-          <h1>错题本</h1>
-          <p class="page-sub">做错的题会自动收进来；连续答对 2 次或手动标记后移出。</p>
-        </div>
-        <div class="section-actions">
-          <select id="wrongBankFilter" title="按科目/题库筛选"></select>
-          <select id="wrongChapterFilter" title="按章节筛选"><option value="">全部章节</option></select>
-          <select id="wrongTypeFilter" title="按题型筛选"><option value="">全部题型</option></select>
-          <label class="check"><input type="checkbox" id="showMastered"> 显示已掌握</label>
-          <button class="btn btn-primary" id="practiceAllWrong">练当前筛选的错题</button>
-        </div>
+      <div class="v2-segment" role="tablist" aria-label="错题与收藏">
+        <button class="v2-seg" type="button" role="tab" data-wrong-tab="wrong" aria-selected="true">错题</button>
+        <button class="v2-seg" type="button" role="tab" data-wrong-tab="favorites" aria-selected="false">收藏</button>
+      </div>
+      <p class="v2-helper">做错的题会自动收进来；连续答对 2 次或手动标记后移出。</p>
+      <button class="btn btn-primary v2-wrong-start" id="practiceAllWrong" type="button">开始复习错题 <span aria-hidden="true">→</span></button>
+      <div class="v2-filters" aria-label="错题筛选">
+        <select id="wrongBankFilter" aria-label="按题库筛选"></select>
+        <select id="wrongChapterFilter" aria-label="按章节筛选"><option value="">全部章节</option></select>
+        <select id="wrongTypeFilter" aria-label="按题型筛选"><option value="">全部题型</option></select>
+        <label class="check"><input type="checkbox" id="showMastered"> 显示已掌握</label>
       </div>
       <div id="wrongList" class="wrong-list"></div>
     </section>
-
     <section class="view" id="view-banks">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">LIBRARY</p>
-          <h1>题库管理</h1>
-          <p class="page-sub">每个题库独立统计；删除题库会同时删除它的练习记录。</p>
-        </div>
-        <div class="section-actions">
-          <button class="btn btn-primary" id="uploadFromBanks">＋ 上传题库</button>
-        </div>
-      </div>
+      <button id="uploadFromBanks" hidden type="button">上传题库</button>
       <div class="card upload-card">
         <div class="card-head">
-          <div>
-            <p class="kicker">IMPORT</p>
-            <h2>导入题库</h2>
-          </div>
+          <div><h2>导入题库</h2></div>
         </div>
         <div class="dropzone" id="dropzone">
-          <div class="upload-icon">⇪</div>
-          <strong>把题库拖到这里</strong>
-          <span>支持 .docx / .doc / .pdf / .json / .txt / .md<br>可一次选择多个文件</span>
-          <button class="btn btn-ghost" id="chooseFiles" type="button">选择文件</button>
+          <div class="upload-icon" aria-hidden="true">⇪</div>
+          <strong>选择题库文件</strong>
+          <span>支持 .docx / .pdf / .json / .txt / .md<br>可一次选择多个文件</span>
+          <button class="btn btn-primary" id="chooseFiles" type="button">选择文件</button>
           <input type="file" id="fileInput" multiple accept=".docx,.doc,.pdf,.json,.txt,.md">
         </div>
         <p class="upload-note">自动识别题干、选项、答案和解析；同一题库内自动去重。PDF 仅支持文字版。</p>
       </div>
       <div id="bankList" class="bank-list"></div>
     </section>
-
     <section class="view" id="view-stats">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">INSIGHTS</p>
-          <h1>学习统计</h1>
-          <p class="page-sub">按题库查看各题型、各章节正确率，找到最需要补的部分。</p>
-        </div>
-        <div class="section-actions">
-          <button class="btn btn-ghost" id="resetRecords">清空练习记录</button>
-        </div>
-      </div>
-      <div class="card checkin-calendar-card">
-        <div class="card-head">
-          <div>
-            <p class="kicker">CHECK-IN</p>
-            <h2>打卡日历</h2>
-          </div>
-          <div class="checkin-badges" id="checkinBadges"></div>
-        </div>
-        <div class="checkin-calendar-caption" id="checkinCalendarCaption"></div>
-        <div class="checkin-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-        <div class="checkin-calendar" id="checkinCalendar"></div>
-        <div class="checkin-calendar-foot">
-          <span>每日 04:00 切换</span>
-          <button class="link-btn" id="checkinMakeupBtn" type="button">补签昨天</button>
-        </div>
-        <div class="checkin-reminder">
-          <span class="reminder-label">⏰ 每日提醒</span>
-          <input type="time" id="checkinReminderTime" value="20:00" aria-label="每日提醒时间">
-          <button class="btn btn-ghost" id="checkinReminderToggle" type="button">开启提醒</button>
-          <span class="reminder-hint" id="checkinReminderHint">仅在本页打开时提醒</span>
-        </div>
-      </div>
       <div class="stats-bank-bar">
         <span class="stats-bank-label">按题库查看</span>
         <div class="stats-bank-tabs" id="statsBankTabs"></div>
@@ -275,153 +266,135 @@
       </div>
       <div class="panel-grid stats-panels">
         <div class="card">
-          <div class="card-head"><div><p class="kicker">BY TYPE</p><h2>题型正确率</h2></div></div>
+          <div class="card-head"><div><h2>题型正确率</h2></div></div>
           <div id="typeBars" class="bar-list"></div>
         </div>
         <div class="card">
-          <div class="card-head"><div><p class="kicker">BY BANK</p><h2>题库表现</h2></div></div>
+          <div class="card-head"><div><h2>题库表现</h2></div></div>
           <div id="bankStats" class="bank-stat-list"></div>
         </div>
       </div>
       <div class="card">
-        <div class="card-head"><div><p class="kicker">BY CHAPTER</p><h2>章节正确率</h2></div></div>
+        <div class="card-head"><div><h2>章节正确率</h2></div></div>
         <div id="chapterBars" class="bar-list"></div>
       </div>
       <div class="card exam-history-card">
         <div class="card-head">
-          <div><p class="kicker">EXAMS</p><h2>模拟考试记录</h2></div>
+          <div><h2>模拟考试记录</h2></div>
           <span class="pill" id="examHistoryCount">0 次</span>
         </div>
         <div id="examHistoryList" class="exam-history-list"></div>
       </div>
-    </section>
-
-    <section class="view" id="view-favorites">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">FAVORITES</p>
-          <h1>收藏重点题</h1>
-          <p class="page-sub">把容易忘、容易错、需要反复看的题标星，集中复习。</p>
+      <details class="card checkin-calendar-card v2-calendar">
+        <summary>
+          <span class="v2-calendar-title">打卡日历</span>
+          <span class="v2-calendar-caption" id="checkinCalendarCaption"></span>
+          <span class="v2-calendar-chev" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="v2-calendar-body">
+          <div class="checkin-badges" id="checkinBadges"></div>
+          <div class="checkin-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div class="checkin-calendar" id="checkinCalendar"></div>
+          <div class="checkin-calendar-foot">
+            <span>每日 04:00 切换</span>
+            <button class="link-btn" id="checkinMakeupBtn" type="button">补签昨天</button>
+          </div>
         </div>
-        <div class="section-actions">
-          <button class="btn btn-primary" id="practiceFavorites" type="button">练收藏题</button>
-        </div>
+      </details>
+      <div class="checkin-reminder" hidden aria-hidden="true">
+        <span class="reminder-label">每日提醒</span>
+        <input type="time" id="checkinReminderTime" value="20:00" aria-label="每日提醒时间">
+        <button class="btn btn-ghost" id="checkinReminderToggle" type="button">开启提醒</button>
+        <span class="reminder-hint" id="checkinReminderHint">仅在本页打开时提醒</span>
       </div>
+    </section>
+    <section class="view" id="view-favorites">
+      <div class="v2-segment" role="tablist" aria-label="错题与收藏">
+        <button class="v2-seg" type="button" role="tab" data-wrong-tab="wrong" aria-selected="false">错题</button>
+        <button class="v2-seg" type="button" role="tab" data-wrong-tab="favorites" aria-selected="true">收藏</button>
+      </div>
+      <p class="v2-helper">把容易忘、容易错、需要反复看的题标星，集中复习。</p>
+      <button class="btn btn-primary v2-wrong-start" id="practiceFavorites" type="button">练收藏题 <span aria-hidden="true">→</span></button>
       <div id="favoriteList" class="wrong-list"></div>
       <div class="load-more-wrap" id="favoritesMore"></div>
     </section>
-
     <section class="view" id="view-search">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">SEARCH</p>
-          <h1>搜索题目</h1>
-          <p class="page-sub">搜索题干、选项、解析和笔记，找到需要回看的题。</p>
-        </div>
-      </div>
-      <div class="search-bar">
-        <input id="searchInput" type="search" placeholder="输入关键词，例如：资本公积金、异议登记、15 日…">
-        <select id="searchBankFilter" title="按题库筛选"></select>
-        <select id="searchChapterFilter" title="按章节筛选"><option value="">全部章节</option></select>
-        <select id="searchTypeFilter" title="按题型筛选"><option value="">全部题型</option></select>
+      <div class="v2-search-box">
+        <input id="searchInput" type="search" placeholder="搜索题干、选项或解析" aria-label="搜索题目" enterkeyhint="search">
         <button class="btn btn-primary" id="searchBtn" type="button">搜索</button>
       </div>
-      <div class="search-summary" id="searchSummary"></div>
+      <div class="v2-search-filters" aria-label="搜索筛选">
+        <select id="searchBankFilter" aria-label="按题库筛选" title="按题库筛选"></select>
+        <select id="searchChapterFilter" aria-label="按章节筛选" title="按章节筛选"><option value="">全部章节</option></select>
+        <select id="searchTypeFilter" aria-label="按题型筛选" title="按题型筛选"><option value="">全部题型</option></select>
+      </div>
+      <div class="search-summary" id="searchSummary">输入关键词，搜索题干、选项和解析。</div>
       <div id="searchResults" class="wrong-list"></div>
       <div class="load-more-wrap" id="searchMore"></div>
     </section>
-
     <section class="view" id="view-data">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">BACKUP</p>
-          <h1>数据备份</h1>
-          <p class="page-sub">导出练习记录、错题、笔记、收藏和 AI 对话；不导出 API Key。导入前会先预览并自动下载当前备份。</p>
-        </div>
-      </div>
-      <div class="panel-grid">
+      <div class="v2-data-stack">
         <div class="card">
-          <div class="card-head"><div><p class="kicker">EXPORT</p><h2>导出学习数据</h2></div></div>
-          <p class="page-sub">下载一个 JSON 备份文件，可用于换电脑、换浏览器或以后迁移到手机。</p>
-          <div style="margin-top:18px">
-            <button class="btn btn-primary" id="exportDataBtn" type="button">导出备份</button>
-          </div>
+          <div class="card-head"><div><h2>导出学习数据</h2></div></div>
+          <p class="page-sub">导出题库、练习记录、错题、笔记、收藏和 AI 对话。备份是一个 JSON 文件；API Key 不会导出。</p>
+          <div class="v2-card-action"><button class="btn btn-primary" id="exportDataBtn" type="button">导出备份</button></div>
         </div>
         <div class="card">
-          <div class="card-head"><div><p class="kicker">IMPORT</p><h2>导入学习数据</h2></div></div>
-          <p class="page-sub">导入会覆盖当前题库、练习记录、笔记、收藏和 AI 对话；确认前会先显示对比预览。</p>
-          <div style="margin-top:18px">
+          <div class="card-head"><div><h2>导入学习数据</h2></div></div>
+          <p class="page-sub">导入会覆盖当前题库、练习记录、笔记、收藏和 AI 对话。确认前会先显示对比预览。</p>
+          <div class="v2-card-action">
             <input type="file" id="importDataFile" accept=".json" hidden>
             <button class="btn btn-ghost" id="importDataBtn" type="button">选择备份文件</button>
           </div>
         </div>
+        <div class="card v2-danger-card">
+          <div class="card-head"><div><h2>清空练习记录</h2></div></div>
+          <p class="page-sub">清空所有练习记录、错题、正确率和打卡记录；题库与笔记会保留，但记录不可恢复。</p>
+          <div class="v2-card-action"><button class="btn btn-ghost v2-danger-btn" id="resetRecords" type="button">清空练习记录</button></div>
+        </div>
       </div>
     </section>
-
     <section class="view" id="view-me">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">PROFILE</p>
-          <h1>我的</h1>
-          <p class="page-sub">题库、搜索、备份、提醒和 AI 设置，都从这里进入。</p>
-        </div>
-      </div>
-
-      <div class="me-hero">
-        <div class="me-brand">
-          <div class="me-mark">题</div>
-          <div>
-            <strong>题海</strong>
-            <small>TIHAI EXERCISE WORKSPACE</small>
+      <div class="v2-me-groups">
+        <section class="v2-group" aria-labelledby="v2MeLearn">
+          <p class="v2-group-label" id="v2MeLearn">学习</p>
+          <div class="v2-group-list">
+            <button class="v2-setting-row" type="button" data-view-jump="reminders">
+              <span class="v2-setting-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg></span>
+              <span class="v2-setting-copy"><strong>学习提醒</strong><small id="meReminderSummary">设置每日打卡、错题复习或计划提醒</small></span>
+              <span class="v2-chev" aria-hidden="true">›</span>
+            </button>
           </div>
-        </div>
-        <div class="me-side">
-          <b>Android 独立版</b>
-          数据只存本机
-        </div>
-      </div>
-
-      <div class="me-grid">
-        <button class="me-item" type="button" data-view-jump="reminders">
-          <span class="me-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg></span>
-          <span class="me-copy"><strong>学习提醒</strong><small id="meReminderSummary">设置每日打卡、错题复习或计划提醒</small></span>
-          <span class="me-arrow">→</span>
-        </button>
-        <button class="me-item" type="button" data-view-jump="banks">
-          <span class="me-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4z"/><path d="M4 10h16M8 6V4h8v2"/></svg></span>
-          <span class="me-copy"><strong>题库管理</strong><small>上传 DOCX / PDF / JSON，查看题库</small></span>
-          <span class="me-arrow">→</span>
-        </button>
-        <button class="me-item" type="button" data-view-jump="search">
-          <span class="me-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>
-          <span class="me-copy"><strong>搜索题目</strong><small>按题干、选项、解析和笔记搜索</small></span>
-          <span class="me-arrow">→</span>
-        </button>
-        <button class="me-item" type="button" data-view-jump="data">
-          <span class="me-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 18v3h16v-3"/></svg></span>
-          <span class="me-copy"><strong>数据备份</strong><small>导出 / 导入学习数据，可迁移自网页版</small></span>
-          <span class="me-arrow">→</span>
-        </button>
-        <button class="me-item" type="button" data-view-jump="practice">
-          <span class="me-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z"/></svg></span>
-          <span class="me-copy"><strong>AI 老师</strong><small>做题时打开 AI 页签，右上角齿轮填 DeepSeek Key</small></span>
-          <span class="me-arrow">→</span>
-        </button>
+        </section>
+        <section class="v2-group" aria-labelledby="v2MeData">
+          <p class="v2-group-label" id="v2MeData">题库与数据</p>
+          <div class="v2-group-list">
+            <button class="v2-setting-row" type="button" data-view-jump="banks">
+              <span class="v2-setting-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h5l2 2h7a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 17.5v-11Z"/></svg></span>
+              <span class="v2-setting-copy"><strong>我的题库</strong><small>上传 DOCX / PDF / JSON，查看题库</small></span>
+              <span class="v2-chev" aria-hidden="true">›</span>
+            </button>
+            <button class="v2-setting-row" type="button" data-view-jump="data">
+              <span class="v2-setting-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></span>
+              <span class="v2-setting-copy"><strong>数据与备份</strong><small>导出、导入与清空练习记录</small></span>
+              <span class="v2-chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </section>
+        <section class="v2-group" aria-labelledby="v2MeAbout">
+          <p class="v2-group-label" id="v2MeAbout">关于</p>
+          <div class="v2-group-list">
+            <div class="v2-setting-row v2-static">
+              <span class="v2-setting-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg></span>
+              <span class="v2-setting-copy"><strong>关于题海</strong><small>吾将上下而求索 · 数据只保存在本机</small></span>
+              <span class="v2-version">1.1.0</span>
+            </div>
+          </div>
+        </section>
+        <p class="v2-me-foot">离线可用 · 不需要登录</p>
       </div>
     </section>
-
     <section class="view" id="view-reminders">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">REMINDERS</p>
-          <h1>学习提醒</h1>
-          <p class="page-sub">提醒内容、时间、重复日期和开关都由你决定；使用手机系统通知，离线也会提醒。</p>
-        </div>
-        <div class="section-actions">
-          <button class="btn btn-ghost" id="reminderTestBtn" type="button">发送测试通知</button>
-        </div>
-      </div>
-
       <div class="card reminder-status-card">
         <div class="rs-copy">
           <span class="rs-dot" id="reminderStatusDot"></span>
@@ -430,17 +403,27 @@
             <small id="reminderStatusSub">提醒由手机系统在本地调度，不需要联网。</small>
           </div>
         </div>
-        <button class="btn btn-primary hidden" id="reminderPermissionBtn" type="button">开启通知权限</button>
-        <button class="btn btn-ghost hidden" id="reminderExactBtn" type="button">开启精确提醒</button>
+        <div class="v2-reminder-inline-actions">
+          <button class="btn btn-ghost hidden" id="reminderPermissionBtn" type="button">开启通知权限</button>
+          <button class="btn btn-ghost hidden" id="reminderExactBtn" type="button">开启精确提醒</button>
+          <button class="btn btn-ghost" id="reminderTestBtn" type="button">发送测试通知</button>
+        </div>
       </div>
 
       <div class="panel-grid reminder-grid">
-        <div class="card reminder-form">
+        <div class="card v2-rem-list-card">
           <div class="card-head">
-            <div>
-              <p class="kicker" id="reminderFormKicker">NEW REMINDER</p>
-              <h2 id="reminderFormTitle">添加提醒</h2>
-            </div>
+            <div><h2>我的提醒</h2></div>
+            <span class="pill" id="reminderCount">0 条</span>
+          </div>
+          <div id="reminderList"></div>
+          <button class="btn btn-primary v2-new-reminder" id="v2NewReminder" type="button">新建提醒 <span aria-hidden="true">＋</span></button>
+          <p class="v2-helper">所有提醒都在一个地方管理。点通知会直接回到这里。</p>
+        </div>
+
+        <div class="card reminder-form" id="reminderFormCard">
+          <div class="card-head">
+            <div><h2 id="reminderFormTitle">添加提醒</h2><p class="kicker" id="reminderFormKicker">NEW REMINDER</p></div>
           </div>
           <form id="reminderForm" autocomplete="off">
             <div class="form-grid">
@@ -489,19 +472,8 @@
               <button class="btn btn-primary" id="reminderSaveBtn" type="submit">保存提醒</button>
               <button class="btn btn-ghost hidden" id="reminderCancelBtn" type="button">取消编辑</button>
             </div>
-            <p class="page-sub" style="font-size:12px;margin:13px 0 0;line-height:1.7">提示：每个提醒都可以单独开启或关闭。提醒由手机本地调度，重启后会自动恢复；点击通知可直接回到本页。</p>
+            <p class="v2-helper">提示：每个提醒都可以单独开启或关闭。提醒由手机本地调度，重启后会自动恢复；点击通知可直接回到本页。</p>
           </form>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <p class="kicker">MY REMINDERS</p>
-              <h2>我的提醒</h2>
-            </div>
-            <span class="pill" id="reminderCount">0 条</span>
-          </div>
-          <div id="reminderList"></div>
         </div>
       </div>
     </section>
@@ -510,24 +482,21 @@
 
 <nav class="mobile-tabbar" aria-label="主导航">
   <button class="mtab nav-item active" data-view="practice" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 5.5V21.5M8 7h8M8 11h6"/></svg>
-    练习
+    <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 5.5V21.5M8 7h8M8 11h6"/></svg></span>
+    <span>刷题</span>
   </button>
   <button class="mtab nav-item" data-view="wrong" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-    错题
-  </button>
-  <button class="mtab nav-item" data-view="favorites" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.2 1 5.9-5.2-2.7-5.2 2.7 1-5.9-4.3-4.2 5.9-.9L12 3.5Z"/></svg>
-    收藏
+    <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/><path d="M9 8h6M9 12h4"/></svg></span>
+    <span>错题</span>
+    <span class="tab-badge hidden" id="tabWrongBadge">0</span>
   </button>
   <button class="mtab nav-item" data-view="stats" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
-    统计
+    <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>
+    <span>进度</span>
   </button>
   <button class="mtab nav-item" data-view="me" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.7-3.4 3.6-5.4 7.5-5.4s6.8 2 7.5 5.4"/></svg>
-    我的
+    <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.7-3.4 3.6-5.4 7.5-5.4s6.8 2 7.5 5.4"/></svg></span>
+    <span>我的</span>
   </button>
 </nav>
 
@@ -592,14 +561,21 @@
     </div>
 
     <div class="result hidden" id="quizResult">
-      <div class="result-ring" id="resultRing"><div><strong id="resultScore">0</strong><span>分</span></div></div>
-      <h2 id="resultTitle">这组题完成了</h2>
+      <div class="v2-result-top">
+        <button class="icon-btn" id="resultTopHome" type="button" aria-label="返回首页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <span class="v2-result-caption">本组完成</span>
+      </div>
+      <div class="v2-result-score" id="resultRing">
+        <strong id="resultScore">0</strong><span id="resultTotalLabel">/ 10</span>
+      </div>
+      <h2 id="resultTitle">这组做完了。</h2>
       <p id="resultSub" class="page-sub"></p>
       <div class="result-actions">
         <button class="btn btn-primary" id="retryWrong" disabled>只练错题</button>
-        <button class="btn btn-ghost" id="newQuiz">再来一组</button>
-        <button class="btn btn-ghost" id="backHome">返回首页</button>
+        <button class="btn btn-ghost" id="newQuiz" type="button">再来一组</button>
+        <button class="btn btn-text v2-result-home" id="backHome" type="button">返回首页</button>
       </div>
+      <div class="v2-result-wrong-head"><h3>本次错题</h3></div>
       <div id="resultWrongList" class="result-wrong-list"></div>
     </div>
   </div>
@@ -625,7 +601,7 @@
   </div>
   <div class="assistant-body">
     <section class="assistant-section" id="notesPanel">
-      <p class="note-help">笔记和题目左右对照，打开笔记不会挡住题干。</p>
+      <p class="note-help">写下这道题的易错点或解题思路，保存后回到本题。</p>
       <textarea id="noteText" rows="8" placeholder="这道题还没有笔记，写下你的易错点、记忆点或解题思路…"></textarea>
       <div class="note-actions">
         <button class="btn btn-ghost" id="clearNote" type="button">清空</button>
@@ -773,7 +749,26 @@
   </div>
 </div>
 
-<div class="toast-wrap" id="toastWrap"></div>
+<div class="v2-sheet-backdrop hidden" id="v2SheetBackdrop"></div>
+
+<div class="note-layer hidden" id="v2ConfirmLayer" role="dialog" aria-modal="true" aria-labelledby="v2ConfirmTitle">
+  <div class="note-card v2-confirm-card">
+    <div class="note-head">
+      <div>
+        <p class="kicker">请确认</p>
+        <h2 id="v2ConfirmTitle">确认操作</h2>
+      </div>
+    </div>
+    <p class="page-sub" id="v2ConfirmBody"></p>
+    <div class="note-actions">
+      <button class="btn btn-ghost" id="v2ConfirmCancel" type="button">取消</button>
+      <button class="btn btn-primary" id="v2ConfirmOk" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" role="status" aria-live="polite"></div>
 <script src="/static/app.js"></script>
+<script src="/static/v2.js"></script>
 </body>
 </html>

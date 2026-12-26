@@ -11,6 +11,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,9 +22,13 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Log;
 import android.util.Base64;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -60,29 +65,46 @@ public class MainActivity extends Activity {
     private boolean pageFinished = false;
     private ValueCallback<Uri[]> filePathCallback;
     private String pendingOpenView;
+    private int insetTopPx = -1;
+    private int insetBottomPx = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Log.i(TAG, "onCreate; Python started=" + Python.isStarted());
+        configureSystemBars();
         pendingOpenView = getIntent() == null ? null : getIntent().getStringExtra("open_view");
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.rgb(242, 238, 229));
+        webView.setBackgroundColor(Color.rgb(246, 243, 236));
         configureWebView();
         setContentView(webView);
+        webView.requestApplyInsets();
         webView.loadDataWithBaseURL(null,
-                "<html><body style='margin:0;background:#f2eee5;font-family:sans-serif;color:#141821'>"
+                "<html><body style='margin:0;background:#f6f3ec;font-family:sans-serif;color:#1c1b17'>"
                         + "<div style='padding:48px 28px'><h2>题海正在启动…</h2>"
                         + "<p id='s'>正在启动本地服务</p></div></body></html>",
                 "text/html", "utf-8", null);
 
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFICATIONS);
-        }
-
         startBackend();
+    }
+
+    /**
+     * Match the system bars to the paper-coloured UI and use dark icons.
+     * Notification permission is requested later, from the reminders screen,
+     * only when the user actually asks to enable reminders.
+     */
+    private void configureSystemBars() {
+        try {
+            getWindow().setStatusBarColor(Color.rgb(246, 243, 236));
+            getWindow().setNavigationBarColor(Color.rgb(255, 254, 251));
+            int flags = getWindow().getDecorView().getSystemUiVisibility()
+                    | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        } catch (Throwable t) {
+            Log.w(TAG, "system bar styling skipped", t);
+        }
     }
 
     private void configureWebView() {
@@ -100,8 +122,33 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " TiHaiAndroid/0.1");
+        s.setUserAgentString(s.getUserAgentString() + " TiHaiAndroid/1.1");
         webView.addJavascriptInterface(new Bridge(), "TiHaiAndroid");
+
+        // Android 15 ignores statusBarColor/navigationBarColor. Draw the paper
+        // window behind transparent system bars and publish the real insets to
+        // CSS (--safe-top / --safe-bottom), so sticky bars and docks stay clear
+        // of the status bar, gesture area and keyboard. Older Android keeps
+        // the classic theme colours above.
+        if (Build.VERSION.SDK_INT >= 35) {
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            getWindow().setAttributes(lp);
+            webView.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                insetTopPx = bars.top;
+                insetBottomPx = Math.max(bars.bottom, ime.bottom);
+                applySafeInsetsToPage();
+                return insets;
+            });
+        }
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -109,6 +156,7 @@ public class MainActivity extends Activity {
                 Log.i(TAG, "page finished: " + url);
                 if (url != null && url.startsWith(BASE)) {
                     pageFinished = true;
+                    applySafeInsetsToPage();
                     if (getIntent() != null && getIntent().getBooleanExtra("test_notification", false)) {
                         ReminderReceiver.postTest(MainActivity.this);
                     }
@@ -125,6 +173,16 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                 Log.e(TAG, "WebView error " + errorCode + " " + description + " " + failingUrl);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return request != null && openExternal(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return url != null && openExternal(Uri.parse(url));
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -157,6 +215,47 @@ public class MainActivity extends Activity {
         });
     }
 
+    /**
+     * Publish the real system-bar insets to CSS variables used by the sticky
+     * topbar, bottom tabbar, quiz dock and bottom sheets on Android 15+.
+     */
+    private void applySafeInsetsToPage() {
+        if (webView == null || !pageFinished || insetTopPx < 0 || insetBottomPx < 0) return;
+        float density = getResources().getDisplayMetrics().density;
+        String top = String.format(java.util.Locale.US, "%.2f", insetTopPx / density);
+        String bottom = String.format(java.util.Locale.US, "%.2f", insetBottomPx / density);
+        webView.evaluateJavascript(
+                "if(document.documentElement){document.documentElement.style.setProperty('--safe-top','" + top + "px');"
+                        + "document.documentElement.style.setProperty('--safe-bottom','" + bottom + "px');}",
+                null);
+    }
+
+    /**
+     * Keep the local app inside the WebView; send external links (for example
+     * the DeepSeek API-key page) to the system browser instead of replacing
+     * the quiz UI with a web page that has no way back.
+     */
+    private boolean openExternal(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                && ("127.0.0.1".equals(host) || "localhost".equals(host))) {
+            return false;
+        }
+        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)
+                || "mailto".equalsIgnoreCase(scheme) || "tel".equalsIgnoreCase(scheme)) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            } catch (Throwable t) {
+                Log.e(TAG, "cannot open external url: " + uri, t);
+                toast("无法打开这个链接，请检查是否安装了浏览器");
+            }
+            return true;
+        }
+        return false;
+    }
+
     private void startBackend() {
         new Thread(() -> {
             String pythonResult;
@@ -177,7 +276,7 @@ public class MainActivity extends Activity {
                 if (ok) {
                     webView.loadUrl(BASE + "/");
                 } else {
-                    String html = "<html><body style='margin:0;background:#f2eee5;font-family:sans-serif;color:#141821'>"
+                    String html = "<html><body style='margin:0;background:#f6f3ec;font-family:sans-serif;color:#1c1b17'>"
                             + "<div style='padding:36px 24px'><h2>本地服务启动失败</h2>"
                             + "<p>请把下面的诊断信息发给开发者：</p><pre style='white-space:pre-wrap;font-size:12px'>"
                             + escape(result + "\n\n" + spikeJson) + "</pre></div></body></html>";
@@ -302,7 +401,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "1.0.0";
+            return "1.1.0";
         }
 
         @JavascriptInterface

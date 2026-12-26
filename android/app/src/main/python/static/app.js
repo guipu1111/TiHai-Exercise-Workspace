@@ -62,14 +62,14 @@ const state = {
 
 const VIEW_META = {
   practice: ['', '练习', '今天打算解决哪个章节？'],
-  wrong: ['WRONG BOOK', '错题本', '做错的题会自动收进来；连续答对 2 次或手动标记后移出。'],
-  banks: ['LIBRARY', '题库管理', '每个题库独立统计；删除题库会同时删除它的练习记录。'],
-  favorites: ['FAVORITES', '收藏重点题', '把容易忘、容易错、需要反复看的题标星，集中复习。'],
-  search: ['SEARCH', '搜索题目', '搜索题干、选项、解析和笔记，找到需要回看的题。'],
-  stats: ['INSIGHTS', '学习统计', '按题库查看各题型、各章节正确率，找到最需要补的部分。'],
-  data: ['BACKUP', '数据备份', '导出练习记录、错题、笔记、收藏和 AI 对话；不导出 API Key。'],
-  me: ['', '我的', '题库、搜索、备份、提醒和 AI 设置。'],
-  reminders: ['REMINDERS', '学习提醒', '提醒内容、时间、重复日期和开关都由你决定；使用手机系统通知，离线也会提醒。'],
+  wrong: ['', '错题', '连续答对 2 次或手动标记后移出。'],
+  banks: ['', '题库', '上传 DOCX / PDF / JSON，查看题库。'],
+  favorites: ['', '收藏', '把容易忘、容易错、需要反复看的题标星，集中复习。'],
+  search: ['', '搜索', '搜索题干、选项、解析和笔记。'],
+  stats: ['', '进度', '按题库查看题型、章节正确率与考试记录。'],
+  data: ['', '数据与备份', '导出、导入与清空练习记录。'],
+  me: ['', '我的', '学习设置、题库与数据。'],
+  reminders: ['', '学习提醒', '提醒由手机系统在本地调度，离线也会提醒。'],
 };
 
 function esc(value) {
@@ -109,12 +109,18 @@ function toast(message, type = 'info') {
 function setView(view) {
   state.view = view;
   document.body.dataset.view = view;
-  const navGroup = ['me', 'banks', 'search', 'data', 'reminders'].includes(view) ? 'me' : view;
+  const navGroup = ['me', 'banks', 'search', 'data', 'reminders'].includes(view) ? 'me' : (view === 'favorites' ? 'wrong' : view);
   $$('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.view === navGroup));
   $$('.view').forEach(el => el.classList.toggle('active', el.id === `view-${view}`));
   const [, title, sub] = VIEW_META[view];
   $('#pageTitle').textContent = title;
   $('#pageSub').textContent = sub;
+  const rootViews = ['practice', 'wrong', 'favorites', 'stats', 'me'];
+  document.body.classList.toggle('v2-tabbar-on', rootViews.includes(view));
+  const back = $('#v2Back');
+  if (back) back.classList.toggle('hidden', !['banks', 'search', 'data', 'reminders'].includes(view));
+  $$('[data-wrong-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.wrongTab === view)));
+  if (view !== 'practice' && typeof window.closeV2Setup === 'function') window.closeV2Setup();
   if (view === 'practice') updatePracticeHero();
   if (view === 'wrong') loadWrongFilters().then(loadWrong);
   if (view === 'favorites') loadFavorites();
@@ -126,6 +132,7 @@ function setView(view) {
   if (view === 'data') renderDataView();
   if (view === 'me') initMeView();
   if (view === 'reminders') initRemindersView();
+  window.scrollTo(0, 0);
 }
 
 function accuracyText(value, attempts) {
@@ -457,6 +464,11 @@ function renderStats() {
   setText('#ovStreak', state.checkin?.current_streak ?? 0);
   $('#navWrong').textContent = t.wrong_active ?? 0;
   $('#navWrong').style.display = (t.wrong_active ?? 0) > 0 ? 'grid' : 'none';
+  const tabBadge = $('#tabWrongBadge');
+  if (tabBadge) {
+    tabBadge.textContent = t.wrong_active ?? 0;
+    tabBadge.classList.toggle('hidden', !(t.wrong_active > 0));
+  }
 }
 
 function renderBankSelects() {
@@ -493,7 +505,7 @@ function renderBankSelects() {
 function renderBankList() {
   const wrap = $('#bankList');
   if (!state.banks.length) {
-    wrap.innerHTML = `<div class="empty"><strong>题库还是空的</strong><span>点击右上角“上传题库”，支持 .docx / .doc / .txt / .md。</span></div>`;
+    wrap.innerHTML = `<div class="empty"><strong>题库还是空的</strong><span>在上方选择题库文件，支持 .docx / .doc / .pdf / .json / .txt / .md。</span></div>`;
     return;
   }
   wrap.innerHTML = state.banks.map(b => `
@@ -561,20 +573,26 @@ function applyStartButtonLabel() {
   const btn = $('#startQuiz');
   if (!btn) return;
   if (!state.banks.length) {
-    btn.textContent = '先上传题库';
+    btn.textContent = '导入题库';
     return;
   }
-  const label = state.setup.mode === 'exam' ? '开始模拟考试' : '开始这套题';
+  const count = Number(state.setup.count) || 10;
+  const label = state.setup.mode === 'exam' ? '开始模拟考试' : `开始 ${count} 题`;
   btn.innerHTML = `${label} <span class="arrow">→</span>`;
+  const sheetStart = $('#v2SheetStart');
+  if (sheetStart) sheetStart.innerHTML = `${label} <span aria-hidden="true">→</span>`;
 }
 
 function updatePracticeHero() {
   const bank = state.banks.find(b => String(b.id) === String(state.setup.bankId));
   const hasBank = !!bank;
+  document.body.classList.toggle('v2-no-bank', !hasBank);
   const mode = state.setup.mode || 'random';
   const count = Number(state.setup.count) || 10;
   const examMinutes = Math.max(1, Number(state.setup.examMinutes) || 60);
   const total = bank?.question_count || 0;
+  const todayCount = $('#v2TodayCount');
+  if (todayCount) todayCount.textContent = count;
 
   const setText = (sel, value) => {
     const el = $(sel);
@@ -591,12 +609,12 @@ function updatePracticeHero() {
   const start = $('#startQuiz');
 
   if (!hasBank) {
-    setText('#heroTitle', '先上传一个题库');
-    setText('#heroSub', '导入题库后，这里会自动生成今天的练习。');
+    setText('#heroTitle', '还没有题库');
+    setText('#heroSub', '导入 DOCX、PDF 或 JSON，开始第一组练习。');
     if (modeBlock) modeBlock.classList.add('hidden');
     if (settingsPanel) settingsPanel.classList.add('hidden');
-    if (start) start.disabled = true;
-    setText('#heroTime', '支持 .docx / .pdf / .json');
+    if (start) start.disabled = false;
+    setText('#heroTime', '支持 .docx / .pdf / .json / .txt / .md');
     applyStartButtonLabel();
     return;
   }
@@ -687,6 +705,10 @@ async function loadWrong() {
   try {
     const data = await api(`/api/wrong?${params.toString()}`);
     state.wrongItems = data.questions || [];
+    const view = $('#view-wrong');
+    if (view) view.classList.toggle('v2-empty', !data.questions.length);
+    const startBtn = $('#practiceAllWrong');
+    if (startBtn) startBtn.innerHTML = `开始复习 ${data.questions.length} 题 <span aria-hidden="true">→</span>`;
     if (!data.questions.length) {
       wrap.innerHTML = `<div class="empty">
         <strong>${$('#showMastered').checked ? '错题本还是空的' : '没有待攻克的错题'}</strong>
@@ -696,6 +718,8 @@ async function loadWrong() {
     }
     wrap.innerHTML = data.questions.map(q => wrongCard(q)).join('');
   } catch (err) {
+    const view = $('#view-wrong');
+    if (view) view.classList.remove('v2-empty');
     wrap.innerHTML = `<div class="empty"><strong>加载失败</strong><span>${esc(err.message)}</span></div>`;
   }
 }
@@ -716,12 +740,14 @@ function studyCard(q) {
     <div class="wrong-actions">
       <button class="btn btn-ghost" data-study-toggle type="button">查看答案与解析</button>
       <button class="btn btn-primary" data-study-practice type="button">练这题</button>
-      <button class="btn btn-ghost" data-study-ai type="button">AI 老师</button>
     </div>
     <div class="wrong-detail hidden">
       <div><b>正确答案：</b><span class="correct-opt">${esc(formatAnswer(q.answer, q.qtype))}</span></div>
       <div style="margin-top:5px"><b>解析：</b>${esc(explainText(q))}</div>
       ${note}
+      <div class="wrong-extra-actions">
+        <button class="btn btn-ghost" data-study-ai type="button">AI 老师</button>
+      </div>
     </div>
   </article>`;
 }
@@ -742,6 +768,10 @@ async function loadFavorites(append = false) {
     const incoming = data.questions || [];
     state.favorites = append ? [...state.favorites, ...incoming] : incoming;
     $('#practiceFavorites').disabled = !state.favoritesTotal;
+    const favView = $('#view-favorites');
+    if (favView) favView.classList.toggle('v2-empty', !state.favoritesTotal);
+    const favBtn = $('#practiceFavorites');
+    if (favBtn) favBtn.innerHTML = `练收藏题 ${state.favoritesTotal || ''} <span aria-hidden="true">→</span>`;
     if (!state.favorites.length) {
       wrap.innerHTML = '<div class="empty"><strong>还没有收藏题</strong><span>在题目、错题本或搜索页点星标，把重点题收进来。</span></div>';
       return;
@@ -1019,11 +1049,13 @@ function handleStudyClick(e, items) {
   const qid = Number(card.dataset.studyQid);
   const q = (items || []).find(x => x.id === qid);
   if (!q) return;
-  if (e.target.closest('[data-study-toggle]')) {
+  const studyToggle = e.target.closest('[data-study-toggle]');
+  const studyAction = e.target.closest('button, a');
+  if (studyToggle || (!studyAction && !e.target.closest('.wrong-detail'))) {
     const detail = $('.wrong-detail', card);
     detail.classList.toggle('hidden');
-    e.target.closest('[data-study-toggle]').textContent =
-      detail.classList.contains('hidden') ? '查看答案与解析' : '收起答案';
+    const toggleBtn = $('[data-study-toggle]', card);
+    if (toggleBtn) toggleBtn.textContent = detail.classList.contains('hidden') ? '查看答案与解析' : '收起答案';
     return;
   }
   if (e.target.closest('[data-study-favorite]')) {
@@ -1061,12 +1093,14 @@ function wrongCard(q) {
     <div class="wrong-actions">
       <button class="btn btn-ghost" data-wrong-toggle>查看答案与解析</button>
       <button class="btn btn-primary" data-wrong-practice>再练这题</button>
-      <button class="btn btn-ghost" data-wrong-master>${q.mastered ? '移回错题本' : '标记已掌握'}</button>
-      <button class="btn btn-ghost" data-wrong-ai>AI 老师</button>
     </div>
     <div class="wrong-detail hidden">
       <div><b>正确答案：</b><span class="correct-opt">${esc(formatAnswer(q.answer, q.qtype))}</span></div>
       <div style="margin-top:5px"><b>解析：</b>${esc(explainText(q))}</div>
+      <div class="wrong-extra-actions">
+        <button class="btn btn-ghost" data-wrong-master>${q.mastered ? '移回错题本' : '标记已掌握'}</button>
+        <button class="btn btn-ghost" data-wrong-ai>AI 老师</button>
+      </div>
     </div>
   </article>`;
 }
@@ -1290,6 +1324,7 @@ function setSetupBank(bankId) {
 }
 
 function startQuiz(overrides = {}) {
+  if (typeof window.closeV2Setup === 'function') window.closeV2Setup();
   if (!state.setup.bankId && !overrides.questionIds) {
     toast('先上传或选择一个题库', 'info');
     return;
@@ -1499,7 +1534,7 @@ function aiResultFor(q) {
 }
 
 function aiAvailable(q) {
-  return !!q;
+  return aiAnswered(q);
 }
 
 function aiAnswered(q) {
@@ -1666,7 +1701,8 @@ function openAssistant(q, tab = 'notes', source = 'quiz') {
   $('#noteText').value = q.note || '';
   setNoteStatus('');
   document.body.classList.add('note-open');
-  $('#noteBackdrop').classList.toggle('hidden', !$('#quizLayer').classList.contains('hidden'));
+  const showBackdrop = $('#quizLayer').classList.contains('hidden') || window.matchMedia('(max-width: 780px)').matches;
+  $('#noteBackdrop').classList.toggle('hidden', !showBackdrop);
   $('#noteLayer').classList.remove('hidden');
   renderAssistantTabs();
   loadNoteForTarget(q);
@@ -1882,7 +1918,9 @@ function setQuestionChrome(q) {
   $('#qType').textContent = q.qtype;
   $('#qType').className = `badge ${q.qtype === '多选题' ? 'amber' : q.qtype === '判断题' ? 'green' : !isObjective(q.qtype) ? 'amber' : ''}`;
   $('#qChapter').textContent = q.chapter || '未分章';
-  $('#qDifficulty').textContent = q.difficulty && q.difficulty !== '未知' ? q.difficulty : '难度未知';
+  const diff = q.difficulty && q.difficulty !== '未知' ? q.difficulty : '';
+  $('#qDifficulty').textContent = diff;
+  $('#qDifficulty').classList.toggle('hidden', !diff);
   $('#qStem').textContent = q.stem;
   $('#quizProgressLabel').textContent = `${q.chapter || '本组'} · ${q.qtype || '刷题'}`;
   updateNoteButton(q.note);
@@ -1925,6 +1963,7 @@ function refreshAIIfActive(qid) {
 
 function renderQuestion() {
   if (!state.quiz?.questions?.length) return;
+  $('#quizContent').classList.remove('is-submitted');
   if (state.index < 0) state.index = 0;
   if (state.index >= state.quiz.questions.length) state.index = state.quiz.questions.length - 1;
   const q = state.quiz.questions[state.index];
@@ -1940,6 +1979,7 @@ function renderQuestion() {
   if (state.reviewMode || examReview()) {
     state.submitted = true;
     setQuestionChrome(q);
+    $('#quizContent').classList.add('is-submitted');
     renderReviewQuestion(q);
     queueSaveActiveQuiz();
     return;
@@ -2270,7 +2310,9 @@ async function submitSubjective(ok) {
 
 function showFeedback(res, q) {
   const box = $('#feedback');
+  $('#quizContent').classList.add('is-submitted');
   box.className = `feedback ${res.correct ? 'ok' : 'bad'}`;
+  box.setAttribute('aria-live', 'polite');
   const answer = formatAnswer(res.answer, res.qtype);
   if (!isObjective(res.qtype)) {
     box.innerHTML = `
@@ -2280,6 +2322,9 @@ function showFeedback(res, q) {
       <div class="explain">${esc(res.explanation || '题库未提供解析。')}</div>
       ${res.auto_mastered ? '<span class="mastered-note">连续答对 2 次，已移出错题本</span>' : ''}
     `;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    });
     return;
   }
   const explanation = res.explanation || fallbackExplain(res.qtype, res.answer, q.options);
@@ -2289,6 +2334,9 @@ function showFeedback(res, q) {
     <div class="explain">${esc(explanation)}</div>
     ${res.auto_mastered ? '<span class="mastered-note">连续答对 2 次，已移出错题本</span>' : ''}
   `;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  });
 }
 
 function prevQuestion() {
@@ -2345,12 +2393,17 @@ function finishQuiz() {
   const correct = state.results.filter(r => r.res.correct).length;
   const total = state.quiz.total;
   const percent = total ? Math.round((correct / total) * 100) : 0;
-  $('#resultScore').textContent = percent;
-  $('#resultRing').style.setProperty('--p', `${percent}%`);
-  $('#resultTitle').textContent = percent >= 90 ? '这组很稳，继续保持' : percent >= 70 ? '基础不错，错题再练一遍' : '错题有点多，先攻克错题本';
-  $('#resultSub').textContent = `答对 ${correct} / ${total} 题，正确率 ${percent}%。做错的题已自动加入错题本。`;
   const wrong = state.results.filter(r => !r.res.correct);
+  $('#resultScore').textContent = correct;
+  const totalLabel = $('#resultTotalLabel');
+  if (totalLabel) totalLabel.textContent = `/ ${total}`;
+  $('#resultRing').style.setProperty('--p', `${percent}%`);
+  $('#resultTitle').textContent = wrong.length ? '这组做完了。' : '这组全部答对。';
+  $('#resultSub').textContent = `答对 ${correct} 题` + (wrong.length ? ` · 答错 ${wrong.length} 题。错题已自动加入错题本。` : '。下一组继续保持。');
   $('#retryWrong').disabled = wrong.length === 0;
+  $('#retryWrong').classList.toggle('hidden', wrong.length === 0);
+  $('#retryWrong').textContent = `只练这 ${wrong.length} 道错题`;
+  $('#newQuiz').className = wrong.length === 0 ? 'btn btn-primary' : 'btn btn-ghost';
   $('#resultWrongList').innerHTML = wrong.length ? wrong.map(r => `
     <div class="result-wrong-item">
       <strong>${esc(r.q.stem)}</strong>
@@ -2442,10 +2495,15 @@ async function submitExam(auto = false) {
     return isObjective(q.qtype) ? !a.chosen : !String(a.text || '').trim();
   }).length;
   if (!auto) {
-    const msg = unanswered
-      ? `还有 ${unanswered} 题未作答，确定交卷吗？`
-      : '确定交卷？交卷后不会立即显示主观题答案，需要先完成客观题判分和主观题自评。';
-    if (!confirm(msg)) return;
+    const body = unanswered
+      ? '交卷后不会立即显示主观题答案，未作答的题会记为未答。'
+      : '交卷后不会立即显示主观题答案，需要先完成客观题判分和主观题自评。';
+    if (!(await v2Confirm({
+      title: unanswered ? `还有 ${unanswered} 题未作答` : '确认交卷？',
+      body,
+      okText: '交卷',
+      cancelText: '继续作答',
+    }))) return;
   }
   state.examSubmitting = true;
   const topBtn = $('#examSubmitTop');
@@ -2731,7 +2789,7 @@ function renderNativeReminderList() {
   if (countEl) countEl.textContent = `${nativeReminders.length} 条`;
   updateMeReminderSummary();
   if (!nativeReminders.length) {
-    wrap.innerHTML = '<div class="reminder-empty"><strong>还没有提醒</strong>在左边选择类型、时间和重复日期，保存后会出现在这里。<br>是否提醒、提醒什么，都由你决定。</div>';
+    wrap.innerHTML = '<div class="reminder-empty"><strong>还没有提醒</strong>点击下方「新建提醒」，选择类型、时间和重复日期，保存后会出现在这里。</div>';
     return;
   }
   wrap.innerHTML = nativeReminders.map(r => `
@@ -2942,7 +3000,7 @@ function bindNativeReminderEvents() {
     setTimeout(refreshReminderPermission, 900);
   });
 
-  $('#reminderList').addEventListener('click', e => {
+  $('#reminderList').addEventListener('click', async e => {
     const item = e.target.closest('[data-reminder-id]');
     if (!item) return;
     const id = item.dataset.reminderId;
@@ -2951,6 +3009,13 @@ function bindNativeReminderEvents() {
     if (e.target.closest('[data-reminder-edit]')) {
       fillReminderForm(reminder);
     } else if (e.target.closest('[data-reminder-delete]')) {
+      if (!(await v2Confirm({
+        title: '删除这条提醒？',
+        body: `${reminderTypeLabel(reminder.type)} · ${reminder.time}。删除后无法恢复。`,
+        okText: '删除',
+        cancelText: '取消',
+        danger: true,
+      }))) return;
       nativeReminders = nativeReminders.filter(r => r.id !== id);
       if (editingReminderId === id) resetReminderForm();
       if (saveNativeReminders()) {
@@ -3002,8 +3067,8 @@ function bindEvents() {
     if (snap) restoreActiveSnapshot(snap);
     else hideResumeBanner();
   });
-  $('#resumeDiscard').addEventListener('click', () => {
-    if (!confirm('放弃上次未完成的练习？')) return;
+  $('#resumeDiscard').addEventListener('click', async () => {
+    if (!(await v2Confirm({ title: '放弃上次未完成的练习？', body: '已答进度和这一组的记录将被丢弃。', okText: '放弃', cancelText: '保留进度', danger: true }))) return;
     clearActiveSnapshot();
     toast('已放弃上次进度', 'info');
   });
@@ -3054,7 +3119,13 @@ function bindEvents() {
     updatePracticeHero();
   });
   $('#resetRecords').addEventListener('click', async () => {
-    if (!confirm('清空所有练习记录、错题、正确率和打卡记录？题库和笔记会保留，但记录不可恢复。')) return;
+    if (!(await v2Confirm({
+      title: '清空所有练习记录？',
+      body: '将清空练习记录、错题、正确率和打卡记录；题库与笔记会保留，但记录不可恢复。',
+      okText: '清空',
+      cancelText: '取消',
+      danger: true,
+    }))) return;
     try {
       await api('/api/reset-records', { method: 'POST' });
       toast('练习记录已清空', 'ok');
@@ -3088,7 +3159,7 @@ function bindEvents() {
   $('#saveNote').addEventListener('click', saveNote);
   $('#clearNote').addEventListener('click', async () => {
     if (!state.noteTarget) return;
-    if (!confirm('清空这道题的笔记？')) return;
+    if (!(await v2Confirm({ title: '清空这道题的笔记？', body: '清空后无法恢复。', okText: '清空', cancelText: '取消', danger: true }))) return;
     $('#noteText').value = '';
     await saveNote();
   });
@@ -3142,8 +3213,8 @@ function bindEvents() {
       $('#aiKeySave').disabled = false;
     }
   });
-  $('#aiKeyClear').addEventListener('click', () => {
-    if (!confirm('清除本机保存的 DeepSeek API Key？')) return;
+  $('#aiKeyClear').addEventListener('click', async () => {
+    if (!(await v2Confirm({ title: '清除 DeepSeek API Key？', body: '本机保存的 Key 会被移除；下次使用 AI 需要重新填写。', okText: '清除', cancelText: '取消', danger: true }))) return;
     try { localStorage.removeItem(AI_KEY_STORE); } catch (_) {}
     $('#aiKeyInput').value = '';
     state.aiSettingsOpen = true;
@@ -3201,7 +3272,7 @@ function bindEvents() {
   });
   $('#checkinMakeupBtn').addEventListener('click', async () => {
     const day = state.checkin?.makeup?.day || '昨天';
-    if (!confirm(`补签 ${day}？每个自然月只能补签 1 次。`)) return;
+    if (!(await v2Confirm({ title: `补签 ${day}？`, body: '每个自然月只能补签 1 次。', okText: '补签', cancelText: '取消' }))) return;
     try {
       const data = await api('/api/checkin/makeup', { method: 'POST' });
       state.checkin = data;
@@ -3218,7 +3289,13 @@ function bindEvents() {
     saveReminderSetting();
     renderReminderSetting();
   });
-  $('#startQuiz').addEventListener('click', () => startQuiz());
+  $('#startQuiz').addEventListener('click', () => {
+    if (!state.banks.length) {
+      $('#fileInput').click();
+      return;
+    }
+    startQuiz();
+  });
   $('#practiceFavorites').addEventListener('click', async () => {
     if (!state.favoritesTotal) { toast('还没有收藏题', 'info'); return; }
     try {
@@ -3329,10 +3406,14 @@ function bindEvents() {
       if (q) openAI(q, 'wrong');
       return;
     }
-    if (e.target.closest('[data-wrong-toggle]')) {
+    const toggle = e.target.closest('[data-wrong-toggle]');
+    const inAction = e.target.closest('button, a');
+    if (toggle || (!inAction && !e.target.closest('.wrong-detail'))) {
       const detail = $('.wrong-detail', card);
       detail.classList.toggle('hidden');
-      e.target.closest('[data-wrong-toggle]').textContent = detail.classList.contains('hidden') ? '查看答案与解析' : '收起答案';
+      const toggleBtn = $('[data-wrong-toggle]', card);
+      if (toggleBtn) toggleBtn.textContent = detail.classList.contains('hidden') ? '查看答案与解析' : '收起答案';
+      return;
     }
     if (e.target.closest('[data-wrong-practice]')) {
       startQuiz({ questionIds: [qid] });
@@ -3362,7 +3443,7 @@ function bindEvents() {
     if (del) {
       const id = del.dataset.bankDelete;
       const bank = state.banks.find(b => String(b.id) === String(id));
-      if (!confirm(`删除题库「${bank?.name || ''}」？相关练习记录也会删除。`)) return;
+      if (!(await v2Confirm({ title: `删除题库「${bank?.name || ''}」？`, body: '相关练习记录也会同时删除，且无法恢复。', okText: '删除', cancelText: '取消', danger: true }))) return;
       try {
         await api(`/api/banks/${id}`, { method: 'DELETE' });
         toast('题库已删除', 'ok');
@@ -3371,11 +3452,15 @@ function bindEvents() {
     }
   });
 
-  const quitQuiz = () => {
-    const msg = examActive()
-      ? '退出模拟考试？本次考试不会保存成绩。'
-      : '退出这组题？已答记录会保留。';
-    if (!confirm(msg)) return;
+const quitQuiz = async () => {
+    const isExam = examActive();
+    if (!(await v2Confirm({
+      title: isExam ? '退出模拟考试？' : '退出这组题？',
+      body: isExam ? '本次考试不会保存成绩。' : '已答记录会保留。',
+      okText: '退出',
+      cancelText: '继续作答',
+      danger: isExam,
+    }))) return;
     hideQuiz();
     refresh();
   };
@@ -3424,6 +3509,7 @@ function bindEvents() {
   });
   $('#backHome').addEventListener('click', () => {
     hideQuiz();
+    setView('practice');
     refresh();
   });
 
@@ -3478,6 +3564,14 @@ function bindEvents() {
   window.__tihaiPermissionChanged = () => refreshReminderPermission();
   window.__tihaiHandleBack = () => {
     const open = id => { const el = $(id); return el && !el.classList.contains('hidden'); };
+    if (open('#v2ConfirmLayer')) {
+      $('#v2ConfirmCancel').click();
+      return true;
+    }
+    if (document.body.classList.contains('setup-open')) {
+      if (typeof window.closeV2Setup === 'function') window.closeV2Setup();
+      return true;
+    }
     if (open('#importPreviewLayer')) {
       state.pendingImport = null;
       closeImportPreview();
@@ -3496,7 +3590,25 @@ function bindEvents() {
       return true;
     }
     if (open('#quizLayer')) {
+      if (open('#quizResult')) {
+        hideQuiz();
+        setView('practice');
+        refresh();
+        return true;
+      }
       $('#quitQuiz').click();
+      return true;
+    }
+    if (['banks', 'data', 'reminders'].includes(state.view)) {
+      setView('me');
+      return true;
+    }
+    if (state.view === 'search') {
+      setView('practice');
+      return true;
+    }
+    if (state.view === 'favorites') {
+      setView('wrong');
       return true;
     }
     if (state.view !== 'practice') {

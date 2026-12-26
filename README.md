@@ -66,18 +66,20 @@ https://github.com/guipu1111/TiHai-Exercise-Workspace
 
 ## Android 独立版
 
-[⬇ 下载 Android APK（v1.0.0，约 54 MB）](docs/android/TiHai-Android-v1.0.0.apk)
+[⬇ 下载 Android APK（v1.1.0，约 54 MB）](docs/android/TiHai-Android-v1.1.0.apk)
 
 - 包名：`com.guipu1111.tihai`；最低 Android 7.0（API 24）
 - 手机本地独立运行：内嵌 Python / FastAPI / SQLite；不需要电脑或服务器
 - 包含网页版的全部功能，并新增**可配置本地提醒**
 - 提醒由用户决定：类型、文字、时间、重复星期或仅一次、单条开关、编辑、删除、测试
 - 支持导入网页版导出的 JSON 备份，导出保存到手机 `Download/TiHai/`
-- 沿用网页版视觉风格，增加底部导航、答题卡入口、“我的”和提醒中心
-- 首次打开需允许通知权限；Android 13+ 建议同时允许“闹钟和提醒”以精确触发
+- **v1.1.0 移动端改版**：纸色 + 墨蓝新视觉；底栏精简为「刷题 / 错题 / 进度 / 我的」；首页首屏直出今日练习与开始 CTA；答题恢复题号、全宽题干和底部固定操作栏；错题详情、答题卡、笔记、AI、换一套和确认弹窗统一为底部 sheet
+- 首次打开不再抢跑通知权限；进入「学习提醒」后由用户点「开启通知权限」再请求；Android 13+ 建议同时允许“闹钟和提醒”以精确触发
+- 从 `0.1.0-spike` 验证包升级需先卸载（签名不同）；v1.0.0 正式包可直接覆盖升级
 
 源码与构建说明：[android/README.md](android/README.md)  
-验证记录：[docs/android/VALIDATION.md](docs/android/VALIDATION.md)  
+v1.1.0 改版说明与验收：[docs/android/v1.1.0/README.md](docs/android/v1.1.0/README.md)  
+v1.0.0 技术验证记录：[docs/android/VALIDATION.md](docs/android/VALIDATION.md)  
 APK 校验值：[docs/android/SHA256SUMS.txt](docs/android/SHA256SUMS.txt)  
 未来手机↔电脑同步的数据结构预留：[SYNC.md](SYNC.md)
 

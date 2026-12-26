@@ -1,5 +1,7 @@
 # TiHai Android — 方案 A 技术验证记录
 
+> 本记录对应 v1.0.0（versionCode 2）。v1.1.0 移动端改版的说明、前后指标与验收见 `v1.1.0/README.md`。
+
 日期：2026-12-18
 结论：**技术验证通过，独立 Android 版本已跑通；正式签名 APK 已产出，可直装 Android 手机。**
 
